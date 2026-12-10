@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antplot explorer</title>
+<meta name="claude:search" content="An interactive explorer and breeding lab for antplots: the binary digits of numbers walked by a Langton-style ant, where a 1 paints black and turns right and a 0 paints white and turns left. Reciprocals 1/n close into crosses, rings, pinwheels and pierced wheels like carved stone, and the page classifies them in a grid by complexity, size, shape, symmetry and uniqueness. It adds a symbol atlas of ancient crosses and knots, cross-stitch and pattern-chart views drawn from textile grid traditions, a weave view, PNG and SVG downloads, a flipbook, in-browser look-alike search, a cluster map and a bits-only shape classifier, curated picks and the paper's figures, on a slate-grey stage.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, curious, a stonemason's and needleworker's notebook of number-carvings.
+   IDEA: a rubbing plate and a sampler chart — numbers carved in slate, then counted onto cloth.
+   PICTURE: the live antplot stage, switchable between granite pixels, cross-stitch and a printed chart.
+   COLOUR and TYPE: slate ground, chalk ink, granite black/white, lichen accent; Cormorant Garamond + Inter.
+   LAYOUT: stage dominant with an instrument panel; classification grid, atlas, textiles, galleries below. */
+:root{color-scheme:dark;--bg:#17252c;--panel:#20323a;--line:#34505c;--slate:#2c5263;--ink:#eef0ea;--mute:#a8b9be;--acc:#cfdc6e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3.s,.big{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+button,select,input,textarea{font:inherit;color:var(--ink)}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--mute)}button.pri{background:var(--acc);color:#17252c;border-color:var(--acc);font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select,textarea{background:#13202a;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;font-size:16px}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;padding-bottom:4px}
+header h1{font-size:clamp(34px,5vw,52px)}
+header p{margin:0;color:var(--mute);max-width:70ch}
+header p b{color:var(--ink);font-weight:500}
+nav.scroll{display:flex;gap:6px;padding:0 max(4vw,16px) 14px}
+nav a{flex:none;color:var(--mute);text-decoration:none;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:999px}
+nav a:hover{color:var(--ink);border-color:var(--mute)}
+</style>
+<header class="band">
+  <h1>Antplot</h1>
+  <p>Feed a number's binary digits to an ant: a <b>1</b> paints its square black and turns right, a <b>0</b> paints it white and turns left. Reciprocals 1/n repeat forever, so their trails close into crosses, rings and pinwheels like carved stone, or charts you could stitch. After Mark Agate's 2022 paper.</p>
+</header>
+<nav class="scroll" aria-label="Sections"><a href="#stage-sec">Stage</a><a href="#grid-sec">Classification grid</a><a href="#breed-sec">Breeding lab</a><a href="#ml-sec">Pattern intelligence</a><a href="#picks-sec">Curator's picks</a><a href="#atlas-sec">Symbol atlas</a><a href="#textile-sec">Stitch and weave</a><a href="#paper-sec">From the paper</a><a href="#sources-sec">Sources</a></nav>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px;padding-top:0}
+.stage{position:relative;background:var(--slate);border-radius:12px;min-height:min(74vh,780px);overflow:hidden;touch-action:none;cursor:grab}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage .tag{position:absolute;left:16px;top:10px;font-size:clamp(30px,4vw,46px);pointer-events:none;text-shadow:0 1px 8px #0006;color:#eef0ea}
+.stage .tag small{display:block;font:500 14px Inter,sans-serif;text-shadow:none;opacity:.85;margin-top:4px}
+.stage.light .tag{color:#17252c;text-shadow:none}
+.stage .zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.stage .zoom button{background:#17252ccc;min-width:44px;padding:0}
+.stage .msg{position:absolute;left:16px;bottom:14px;max-width:calc(100% - 200px);color:var(--ink);font-size:14px;background:#17252ce6;padding:6px 10px;border-radius:6px;pointer-events:none}
+.panel{display:flex;flex-direction:column;gap:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{min-height:36px;padding:0 10px;font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#17252c;border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.row>input[type=number]{flex:1 1 110px}
+label.l{font-size:13px;color:var(--mute);display:block;margin-top:12px}
+.mode[hidden]{display:none}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:8px 0 0;font-size:14px}
+dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kind{font-family:"Cormorant Garamond",Georgia,serif;font-size:28px;color:var(--acc);line-height:1.1}
+.sub{font-size:14px;color:var(--mute);margin-top:2px}
+.bits{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--mute);overflow-wrap:anywhere;margin-top:8px;max-height:4.2em;overflow:hidden}
+input[type=range]{width:100%;padding:0;accent-color:var(--acc);min-height:32px}
+textarea{width:100%;min-height:84px;padding:8px;font:13px ui-monospace,Menlo,monospace}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+.chk input{min-height:auto;width:18px;height:18px;accent-color:var(--acc)}
+@media(max-width:940px){.main{grid-template-columns:minmax(0,1fr)}.stage{min-height:62vh}}
+</style>
+<section class="band main" id="stage-sec">
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="tag big" id="tag">1/18439</div>
+    <div class="msg" id="msg" hidden></div>
+    <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button></div>
+  </div>
+  <div class="panel">
+    <div class="box">
+      <div class="tabs" id="tabs" role="group" aria-label="Number source">
+        <button data-m="recip" aria-pressed="true">1/n</button><button data-m="frac">p/q</button><button data-m="langton">Langton's ant</button><button data-m="fact">n!</button><button data-m="const">π and e</button><button data-m="rand">Random</button><button data-m="custom">Your bits</button>
+      </div>
+      <div class="mode" data-m="recip">
+        <label class="l" for="n">Denominator n</label>
+        <div class="row"><button id="nprev" aria-label="Previous odd n">◀</button><input type="number" id="n" min="1" value="18439"><button id="nnext" aria-label="Next odd n">▶</button></div>
+        <div class="row"><select id="seekf" aria-label="Shape to look for"></select><button id="seek">Find next</button><button id="surprise">Surprise me</button></div>
+        <div class="row"><button id="play">▶ Flipbook</button><select id="playf" aria-label="Flipbook frames"><option value="all">Every odd n</option><option value="4">4-fold loops only</option><option value="seek">Same as Find</option></select><select id="playspd" aria-label="Flipbook speed"><option value="300">Fast</option><option value="700" selected>Steady</option><option value="1600">Slow</option></select></div>
+        <p class="hint">← → step through odd n (even n repeat their odd part). Shift+→ finds the next match. The flipbook steps on by itself until you touch anything else.</p>
+      </div>
+      <div class="mode" data-m="frac" hidden>
+        <label class="l">Fraction p / q</label>
+        <div class="row"><input type="number" id="fp" value="22" min="1" aria-label="p"> / <input type="number" id="fq" value="7" min="1" aria-label="q"><button class="pri" id="fgo">Plot</button></div>
+        <p class="hint">Integer part first, then the repeating fraction. Try 355/113 or 3/7.</p>
+      </div>
+      <div class="mode" data-m="langton" hidden>
+        <label class="l" for="lsteps">Steps of the classic ant: <span id="lsv">12,000</span></label>
+        <input type="range" id="lsteps" min="500" max="30000" step="500" value="12000">
+        <p class="hint">The classic ant's trail read as bits (black = 1) and re-plotted by the antplot rule: the paper's L = A/B check. Chaos until step 9,977, then the 104-step highway.</p>
+      </div>
+      <div class="mode" data-m="fact" hidden>
+        <label class="l" for="fn">n for n!</label>
+        <div class="row"><button id="fprev" aria-label="Previous">◀</button><input type="number" id="fn" min="1" max="20000" value="941"><button id="fnext" aria-label="Next">▶</button></div>
+        <p class="hint">Paper's picks: 941 (a dinosaur?), 1316 (a kick), 2047 = 2048.</p>
+      </div>
+      <div class="mode" data-m="const" hidden>
+        <div class="row"><select id="cname" aria-label="Constant"><option value="pi">π</option><option value="e">e</option></select></div>
+        <label class="l" for="cbits">Binary digits: <span id="cbv">100,000</span></label>
+        <input type="range" id="cbits" min="10000" max="300000" step="10000" value="100000">
+      </div>
+      <div class="mode" data-m="rand" hidden>
+        <label class="l" for="rlen">Random bits: <span id="rlv">20,000</span></label>
+        <input type="range" id="rlen" min="1000" max="300000" step="1000" value="20000">
+        <div class="row"><button id="rgo">New random string</button></div>
+      </div>
+      <div class="mode" data-m="custom" hidden>
+        <label class="l" for="ctext">Digits</label>
+        <textarea id="ctext" spellcheck="false">4F279E5E87B785EF0BD30CF349</textarea>
+        <div class="row"><select id="cfmt" aria-label="Digit format"><option value="auto">Auto-detect</option><option value="hex">Hex</option><option value="bin">Binary</option></select><label class="chk"><input type="checkbox" id="crep" checked> Repeat forever</label><button class="pri" id="cgo">Plot</button></div>
+        <p class="hint">Sample: the 104-bit highway of Langton's ant, repeated.</p>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="kind" id="kind">–</div><div class="sub" id="ksub"></div>
+      <dl id="info"></dl>
+      <div class="bits" id="bits"></div>
+    </div>
+
+    <div class="box">
+      <label class="l" style="margin-top:0">View</label>
+      <div class="tabs" id="views"><button data-v="px" aria-pressed="true">Granite</button><button data-v="stitch">Cross-stitch</button><button data-v="chart">Pattern chart</button><button data-v="weave">Weave</button></div>
+      <label class="l">Palette</label>
+      <div class="tabs" id="pals"></div>
+      <label class="l">Ant starts facing</label>
+      <div class="tabs" id="dirs"><button data-d="0" aria-pressed="true">Up</button><button data-d="1">Right</button><button data-d="2">Down</button><button data-d="3">Left</button></div>
+      <div id="wopts" hidden>
+        <label class="l">Repeat</label>
+        <div class="tabs" id="wrep"><button data-w="straight" aria-pressed="true">Straight</button><button data-w="halfdrop">Half-drop</button><button data-w="brick">Brick</button><button data-w="mirror">Mirror</button><button data-w="rotate">Turned</button></div>
+        <label class="l" for="wgap">Space between repeats: <span id="wgv">4</span> squares</label>
+        <input type="range" id="wgap" min="0" max="40" value="4">
+        <div class="row"><label class="chk"><input type="checkbox" id="wtex" checked> Show over-and-under threads</label></div>
+      </div>
+      <div class="row"><label class="chk"><input type="checkbox" id="relief"> Carved relief</label></div>
+      <div class="row"><button class="pri" id="trace">▶ Trace the ant</button><select id="speed" aria-label="Trace speed"><option value="600">Slow</option><option value="240" selected>Medium</option><option value="60">Fast</option></select><button id="copyimg">Copy image</button></div>
+      <div class="row" id="dlrow" hidden><button id="dlpng">Download PNG</button><button id="dlsvg">Download SVG</button></div>
+      <p class="hint" id="dlnote">Downloads save the whole plate in the current view (weave: a 3 × 3 block of repeats).</p>
+      <div class="row"><button id="like">More like this</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.sec h2{font-size:clamp(30px,3.6vw,40px)}
+.sec>p.lede{color:var(--mute);margin:6px 0 0;max-width:72ch}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:16px}
+.ctl label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.prog{height:6px;background:var(--panel);border-radius:3px;overflow:hidden;margin-top:12px}
+.prog i{display:block;height:100%;width:0;background:var(--acc)}
+.mx{display:grid;gap:4px;margin-top:16px;min-width:720px}
+.mx .h,.mx .rh{font-size:13px;color:var(--mute);padding:6px;border-radius:8px;background:none;border:1px solid transparent;min-height:0;text-align:left}
+.mx .h{text-align:center}
+.mx .h b,.mx .rh b{display:block;color:var(--ink);font-weight:600;font-size:14px}
+.mx button.h:hover,.mx button.rh:hover{border-color:var(--line)}
+.cell{background:#1c2c33;border:1px solid transparent;border-radius:8px;min-height:84px;padding:4px;display:flex;flex-wrap:wrap;gap:2px;align-content:flex-start;position:relative;text-align:left}
+.cell:hover{border-color:var(--mute)}
+.cell[aria-pressed=true],.mx [aria-pressed=true]{border-color:var(--acc)}
+.cell canvas{width:calc(50% - 1px);aspect-ratio:1;border-radius:3px;display:block}
+.cell .ct{position:absolute;right:5px;bottom:3px;font-size:12px;color:var(--mute);background:#1c2c33cc;padding:0 4px;border-radius:4px}
+.cell.e{opacity:.35}
+.heat0{background:#1c2c33}.heat1{background:#22363f}.heat2{background:#28414b}.heat3{background:#2e4c58}.heat4{background:#355a68}
+.selhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:22px}
+.selhead h3{font:600 17px Inter,sans-serif;margin:0}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{color:var(--mute);font-weight:500}
+th button{background:none;border:0;padding:0;min-height:32px;color:inherit;font:inherit;cursor:pointer}
+th button[aria-sort]{color:var(--ink)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td canvas{width:56px;height:56px;display:block;border-radius:4px}
+tr.pick{cursor:pointer}tr.pick:hover td{background:#1c2c33}
+.meter{display:inline-block;width:54px;height:6px;border-radius:3px;background:#2a3e47;vertical-align:middle;margin-left:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--acc)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td.num{text-align:start}}
+</style>
+<section class="band sec" id="grid-sec">
+  <h2>Classification grid</h2>
+  <p class="lede">Scan a run of odd n, read each plate's silhouette, then sort the haul on any two of five axes. Click a cell, row or column heading to list its plates below; click a plate to open it on the stage.</p>
+  <div class="ctl">
+    <label>Fractions<select id="gsrc"><option value="recip">1/n, reciprocals</option><option value="p">p/n, fixed numerator</option><option value="k">k/n, one denominator</option></select></label>
+    <label id="gpl" hidden>Numerator p<input type="number" id="gp" value="3" min="2"></label>
+    <label><span id="gstartl">Start at n</span><input type="number" id="gstart" value="1001" min="3"></label>
+    <label>Odd numbers to scan<select id="gcount"><option>250</option><option selected>600</option><option>1500</option><option>4000</option></select></label>
+    <label class="chk" style="flex-direction:row;align-self:center"><input type="checkbox" id="gloops" checked> Loops only</label>
+    <button class="pri" id="gbuild">Build grid</button><button id="gmore">Scan the next run</button>
+    <label>Rows<select id="gy"></select></label>
+    <label>Columns<select id="gx"></select></label>
+    <label>Tapping a plate<select id="gtap"><option value="open">Opens it</option><option value="weave">Weaves it</option></select></label>
+  </div>
+  <div class="prog" aria-hidden="true"><i id="gprog"></i></div>
+  <p class="hint" id="gstat">Building the default grid…</p>
+  <div class="scroll"><div class="mx" id="mx"></div></div>
+  <div class="selhead"><h3 id="selt">All plates</h3>
+    <label class="hint" style="margin:0">Sort by <select id="gsort"><option value="uniq">Uniqueness</option><option value="cx">Complexity</option><option value="size">Size</option><option value="sym">Symmetry</option><option value="n">Denominator</option></select></label></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Plate</th><th class="num">Fraction</th><th>Shape</th><th>Symmetry</th><th class="num">Size</th><th class="num">Complexity</th><th class="num">Uniqueness</th></tr></thead><tbody id="gtab"></tbody></table></div>
+  <p class="hint" id="gtabnote"></p>
+  <details style="margin-top:14px"><summary class="hint" style="cursor:pointer">How each axis is measured</summary>
+    <dl style="max-width:820px">
+      <dt>Shape</dt><dd>From the silhouette: how deep the gaps between arms are (radial profile), whether the centre is an enclosed hole, how many enclosed holes there are, and whether the plate matches its own mirror image. Families: cross, ringed cross, pinwheel, ring, pierced wheel, rosette, disc, knot (2-fold), frieze (a line), seed (under 14 squares).</dd>
+      <dt>Symmetry</dt><dd>Exact, from the bits: the ant's net turn over one repeat is 90° (4-fold loop), 180° (2-fold loop) or 0° (it drifts away as a frieze). Within 4-fold loops, a mirror test splits mirrored crosses from twisted pinwheels.</dd>
+      <dt>Size</dt><dd>Width of the plate in squares. For friezes, the width of one repeat.</dd>
+      <dt>Complexity</dt><dd>Bits in the repeating motif (log₂ of the period) × outline intricacy (edge squares against a circle of the same area).</dd>
+      <dt>Uniqueness</dt><dd>Distance to its three nearest look-alikes in this scan, on a rotation- and mirror-free shape signature; shown as a percentile of the scan.</dd>
+    </dl></details>
+</section>
+
+<style>
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin-top:14px}
+.th{background:var(--slate);border:1px solid transparent;border-radius:10px;padding:0;min-height:0;display:flex;flex-direction:column;align-items:stretch;overflow:hidden;text-align:left}
+.th canvas{width:100%;aspect-ratio:1;display:block}
+.th span{font-size:13px;padding:4px 8px 0;color:var(--ink);font-weight:600}
+.th em{font-style:normal;font-size:12px;padding:0 8px 7px;color:#d3dde0}
+.th:hover{border-color:var(--acc)}
+.grp{margin-top:22px}
+.grp h3{font:600 15px Inter,sans-serif;margin:0}
+.grp h3 span{color:var(--mute);font-weight:400}
+</style>
+<style>
+.lab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.4fr);gap:14px;margin-top:16px}
+.par{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.par canvas{width:100%;aspect-ratio:1;border-radius:8px;background:var(--slate)}
+.par .row{margin-top:0}
+.kids{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
+.kid{background:var(--slate);border:1px solid transparent;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.kid.kept{border-color:var(--acc)}
+.kid canvas{width:100%;aspect-ratio:1;display:block;cursor:pointer}
+.kid .kb{display:flex;flex-wrap:wrap;gap:4px;padding:6px}
+.kid .kb button{min-height:32px;padding:0 8px;font-size:13px;flex:1}
+.kid span{font-size:12px;padding:4px 8px 0;color:#d3dde0}
+@media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lab>.par:last-child{grid-column:1/-1}}
+</style>
+<section class="band sec" id="breed-sec">
+  <h2>Breeding lab</h2>
+  <p class="lede">Mix the repeating bits of two plates to make children, keep the ones you like, and breed the keepers into the next generation. With symmetry kept, every child has an odd number of bits, which guarantees the 90° turn that closes a 4-fold loop.</p>
+  <div class="lab">
+    <div class="par"><b>Parent A</b><canvas id="pa" width="200" height="200"></canvas><input id="pain" value="1/18439" aria-label="Parent A fraction"><div class="row"><button id="pause">Use stage plate</button></div></div>
+    <div class="par"><b>Parent B</b><canvas id="pb" width="200" height="200"></canvas><input id="pbin" value="1/4943" aria-label="Parent B fraction"><div class="row"><button id="pbuse">Use stage plate</button></div></div>
+    <div class="par"><b>How to mix</b>
+      <select id="bx" aria-label="Crossover"><option value="splice">Splice: head of A, tail of B</option><option value="uniform">Shuffle: each bit from A or B</option><option value="blocks">Blocks: alternate runs of A and B</option><option value="xor">XOR: where A and B differ</option></select>
+      <label class="l" for="bmut" style="margin-top:4px">Mutation: <span id="bmv">1.0</span>% of bits flipped</label><input type="range" id="bmut" min="0" max="8" step="0.5" value="1">
+      <label class="chk"><input type="checkbox" id="bsym" checked> Keep 4-fold symmetry</label>
+      <div class="row"><button class="pri" id="breed">Breed 8 children</button><button id="evolve">Breed from kept</button></div>
+      <p class="hint" id="bstat">Generation 0. Keep two or more children to breed from them.</p></div>
+  </div>
+  <div class="kids" id="kids"></div>
+</section>
+
+<style>
+.ml{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:16px}
+.mlp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.mlp h3{font:600 22px "Cormorant Garamond",Georgia,serif;margin:0}
+.mlp>p{margin:4px 0 0;color:var(--mute);font-size:15px;max-width:76ch}
+.map{position:relative;height:clamp(380px,60vh,620px);margin-top:12px;background:#15232a;border-radius:10px;overflow:hidden;cursor:pointer}
+.map canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.legend button{min-height:34px;font-size:13px;padding:0 10px;display:flex;gap:6px;align-items:center}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px;margin-top:10px;max-width:560px}
+.bars .b{height:8px;border-radius:4px;background:#2a3e47;overflow:hidden}.bars .b i{display:block;height:100%;background:var(--acc)}
+.big2{font:600 40px "Cormorant Garamond",Georgia,serif;color:var(--acc);line-height:1}
+</style>
+<section class="band sec" id="ml-sec">
+  <h2>Pattern intelligence</h2>
+  <p class="lede">Three small models that learn from the current grid scan, entirely in your browser. A bigger scan teaches them more.</p>
+  <div class="ml">
+    <div class="mlp"><h3>More like this</h3><p>Finds the plates in the scan whose silhouette signature sits closest to the stage plate, ignoring rotation and mirroring.</p>
+      <div class="row"><button class="pri" id="like2">Find look-alikes of the stage plate</button></div><p class="hint" id="likestat"></p><div class="thumbs" id="likes"></div></div>
+    <div class="mlp"><h3>Pattern map</h3><p>Every plate placed by similarity (the two main axes of its shape signature) and grouped into clusters by k-means, so new families can emerge without my labels. Hover to read, click to open.</p>
+      <div class="row"><label class="hint" style="margin:0">Clusters <select id="kk"><option>5</option><option>6</option><option selected>8</option><option>10</option><option>12</option></select></label><button id="recl">Recluster</button></div>
+      <div class="map" id="mapbox"><canvas id="map"></canvas></div><div class="legend" id="legend"></div></div>
+    <div class="mlp"><h3>Reading the bits without drawing</h3><p>Two softmax classifiers that never see the drawing: they read only the bit string (pattern counts, runs, balance, autocorrelation). One guesses whether a plate will be large or small, the other its shape family. Each trains on three quarters of the scan and is scored on the rest; the stage panel shows their guesses for each plate.</p>
+      <div class="row"><button id="train">Retrain</button></div><div id="predout" class="hint">Waiting for the grid scan…</div></div>
+  </div>
+</section>
+
+<section class="band sec" id="picks-sec">
+  <h2>Curator's picks</h2>
+  <p class="lede">Chosen by eye from about 14,000 symmetric loops found among odd n up to 120,000: plates with crisp outlines, clear symmetry and a strong silhouette.</p>
+  <div class="thumbs" id="picks"></div>
+</section>
+
+<style>
+.atlas{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.card .gl{display:flex;gap:12px;align-items:center}
+.card svg{width:64px;height:64px;flex:none;color:#e9e4d6}
+.card h3{font:600 22px "Cormorant Garamond",Georgia,serif;margin:0;line-height:1.1}
+.card .when{font-size:13px;color:var(--mute)}
+.card p{margin:0;font-size:15px}
+.card .echo{font-size:13px;color:var(--acc)}
+.card .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.card .acts button{min-height:36px;font-size:14px}
+</style>
+<section class="band sec" id="atlas-sec">
+  <h2>Symbol atlas</h2>
+  <p class="lede">Crosses, knots and wheels from the world's carved stone, cloth and coins, each paired with the antplot family that echoes it. A square grid allows only 4-fold or 2-fold turning symmetry, so 3-fold signs such as the triskele cannot appear, and an eight-pointed star can only be approached, never matched exactly.</p>
+  <div class="atlas" id="atlas"></div>
+</section>
+
+<style>
+.tex{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:16px}
+.tex .card h3{font-size:24px}
+</style>
+<section class="band sec" id="textile-sec">
+  <h2>Stitch and weave</h2>
+  <p class="lede">An antplot is already a counted-thread chart: one square, one stitch, two threads. These grid traditions show how close the link is; each button sets the stage to match.</p>
+  <div class="tex" id="tex"></div>
+</section>
+
+<section class="band sec" id="paper-sec">
+  <h2>From the paper</h2>
+  <p class="lede">The integers Agate labels in his figures. Click a plate to open it on the stage.</p>
+  <div id="gallery"></div>
+</section>
+
+<style>
+#sources-sec ul{columns:2 320px;padding-left:18px;margin:10px 0 0;font-size:14px}
+#sources-sec a{color:var(--mute)}
+#sources-sec li{break-inside:avoid;margin-bottom:4px}
+</style>
+<section class="band sec" id="sources-sec">
+  <h2>Sources</h2>
+  <ul>
+    <li><a href="https://github.com/DoctorMark/Antplot/">M. Agate, Antplot source code (2022)</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Langton%27s_ant">Langton's ant</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Celtic_cross">Celtic cross</a> · <a href="https://en.wikipedia.org/wiki/High_cross">High cross</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Sun_cross">Sun cross</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Brigid%27s_cross">Brigid's cross</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Lauburu">Lauburu</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Chakana">Chakana</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Cross_patt%C3%A9e">Cross pattée</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Solomon%27s_knot">Solomon's knot</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Endless_knot">Endless knot</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Double_disc_(Pictish_symbol)">Pictish double disc</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Meander_(art)">Meander</a> · <a href="https://en.wikipedia.org/wiki/Labyrinth">Labyrinth</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Star_of_Ishtar">Star of Ishtar</a> · <a href="https://en.wikipedia.org/wiki/Rub_el_Hizb">Rub el Hizb</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Cross-stitch">Cross-stitch</a> · <a href="https://en.wikipedia.org/wiki/Aida_cloth">Aida cloth</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Blackwork">Blackwork</a> · <a href="https://en.wikipedia.org/wiki/Berlin_wool_work">Berlin wool work</a></li>
+    <li><a href="https://www.computerhistory.org/storageengine/punched-cards-control-jacquard-loom/">Punched cards control Jacquard loom (Computer History Museum)</a></li>
+    <li><a href="https://www2.cs.arizona.edu/patterns/weaving/webdocs/mo/D/FabricAnalysis.pdf">R. Griswold, From drawdown to draft</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Fair_Isle_(technique)">Fair Isle</a> · <a href="https://en.wikipedia.org/wiki/Kilim_motifs">Kilim motifs</a></li>
+  </ul>
+</section>
+
+<script>
+{
+/* ================= engine ================= */
+const DX=[0,1,0,-1],DY=[-1,0,1,0];
+const CAP=12e6,MAXSTEPS=40e6;
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const odd=n=>{while(n>1&&n%2===0)n/=2;return n};
+const gcd=(a,b)=>{while(b){[a,b]=[b,a%b]}return a};
+const sleep=()=>new Promise(r=>setTimeout(r,0));
+
+function fracSource(p,q){
+  p=odd(p);let m=odd(q);const g=gcd(p,m);p/=g;m/=g;
+  if(m===1)return {pre:Uint8Array.from(p.toString(2),c=>+c),per:null};
+  const I=Math.floor(p/m);let r=p%m;
+  const pre=I>0?Uint8Array.from(I.toString(2),c=>+c):new Uint8Array(0);
+  if(I===0){while(r*2<m)r*=2}
+  const rs=r;let a=new Uint8Array(1024),P=0;
+  do{r*=2;let b=0;if(r>=m){r-=m;b=1}
+     if(P===a.length){if(P>=CAP)break;const z=new Uint8Array(P*2);z.set(a);a=z}
+     a[P++]=b}while(r!==rs);
+  if(r!==rs){const z=new Uint8Array(pre.length+P);z.set(pre);z.set(a.subarray(0,P),pre.length);return {pre:z,per:null,trunc:true}}
+  return {pre,per:a.slice(0,P)};
+}
+function analyse(src,lineReps){
+  if(!src.per)return {kind:'finite'};
+  const per=src.per;let x=0,y=0,d=0;
+  for(let i=0;i<per.length;i++){d=per[i]?(d+1)&3:(d+3)&3;x+=DX[d];y+=DY[d]}
+  const h=d,P=per.length;
+  if(h===1||h===3)return {kind:'4',h,P,dx:x,dy:y,reps:4};
+  if(h===2)return {kind:'2',h,P,dx:x,dy:y,reps:2};
+  if(x===0&&y===0)return {kind:'1',h,P,dx:0,dy:0,reps:1};
+  const ext=Math.max(Math.abs(x),Math.abs(y));
+  let reps=lineReps||Math.max(3,Math.min(Math.ceil(60000/P),Math.ceil(700/ext),400));
+  return {kind:'line',h,P,dx:x,dy:y,reps};
+}
+function advance(src,st,count,cells,W,ox,oy){
+  const pre=src.pre,per=src.per,PL=pre.length,P=per?per.length:0;
+  let x=st.x,y=st.y,d=st.d,i=st.i,j=P&&i>=PL?(i-PL)%P:0,x0=st.x0,x1=st.x1,y0=st.y0,y1=st.y1;
+  for(let k=0;k<count;k++){
+    let b;
+    if(i<PL)b=pre[i];else{if(!P)break;b=per[j];if(++j===P)j=0}
+    i++;
+    if(cells)cells[(y+oy)*W+x+ox]=b?2:1;
+    else{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    d=b?(d+1)&3:(d+3)&3;x+=DX[d];y+=DY[d];
+  }
+  Object.assign(st,{x,y,d,i,x0,x1,y0,y1});
+}
+const fresh=d0=>({x:0,y:0,d:d0,i:0,x0:0,x1:0,y0:0,y1:0});
+function plan(src,d0,lineReps){
+  const an=analyse(src,lineReps);
+  const steps=Math.min(src.pre.length+(src.per?src.per.length*an.reps:0),MAXSTEPS);
+  const st=fresh(d0);advance(src,st,steps,null);
+  return {src,an,steps,d0,W:st.x1-st.x0+1,H:st.y1-st.y0+1,ox:-st.x0,oy:-st.y0};
+}
+function paint(p,upto){const c=new Uint8Array(p.W*p.H);advance(p.src,fresh(p.d0),upto??p.steps,c,p.W,p.ox,p.oy);return c}
+
+/* silhouette reading */
+function shape(p,px){
+  const {W,H}=p,N=W*H;
+  let area=0;for(let i=0;i<N;i++)if(px[i])area++;
+  const seen=new Uint8Array(N),q=new Int32Array(N);let qh=0,qt=0;
+  const push=i=>{if(!seen[i]&&!px[i]){seen[i]=1;q[qt++]=i}};
+  for(let x=0;x<W;x++){push(x);push((H-1)*W+x)}for(let y=0;y<H;y++){push(y*W);push(y*W+W-1)}
+  while(qh<qt){const i=q[qh++],x=i%W,y=(i-x)/W;if(x>0)push(i-1);if(x<W-1)push(i+1);if(y>0)push(i-W);if(y<H-1)push(i+W)}
+  let holes=0,edge=0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;
+    if(!px[i]){if(!seen[i])holes++;continue}
+    if(x===0||y===0||x===W-1||y===H-1||!px[i-1]||!px[i+1]||!px[i-W]||!px[i+W])edge++}
+  const cx=(W-1)/2,cy=(H-1)/2,c0=Math.round(cy)*W+Math.round(cx);let core=0;
+  if(!px[c0]&&!seen[c0]){const s2=new Uint8Array(N);let h=0,t=0;q[t++]=c0;s2[c0]=1;
+    while(h<t){const i=q[h++],x=i%W,y=(i-x)/W;core++;
+      for(const j of [x>0?i-1:-1,x<W-1?i+1:-1,y>0?i-W:-1,y<H-1?i+W:-1])if(j>=0&&!s2[j]&&!px[j]&&!seen[j]){s2[j]=1;q[t++]=j}}}
+  const B=72,bins=Array.from({length:B},()=>[]);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(px[y*W+x]){const dx=x-cx,dy=y-cy;bins[Math.floor((Math.atan2(dy,dx)+Math.PI)/(2*Math.PI)*B)%B].push(Math.hypot(dx,dy))}
+  const prof=new Float32Array(B),mass=new Float32Array(B);
+  bins.forEach((a,i)=>{mass[i]=a.length;if(a.length){a.sort((u,v)=>u-v);prof[i]=a[Math.floor(a.length*.8)]}});
+  const smooth=a=>a.map((v,i)=>(a[(i+B-2)%B]+a[(i+B-1)%B]+v+a[(i+1)%B]+a[(i+2)%B])/5);
+  const sm=smooth(prof),ms=smooth(mass);
+  const mm=a=>{let lo=1e9,hi=0;for(const v of a){if(v>hi)hi=v;if(v<lo)lo=v}return hi?lo/hi:1};
+  const depth=mm(sm),massDepth=mm(ms);
+  const G=24,S=Math.max(W,H),A=new Float32Array(G*G),gx0=(S-W)/2,gy0=(S-H)/2;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(px[y*W+x]){A[Math.min(G-1,Math.floor((y+gy0)/S*G))*G+Math.min(G-1,Math.floor((x+gx0)/S*G))]++}
+  const sim=f=>{let d=0,s=0;for(let y=0;y<G;y++)for(let x=0;x<G;x++){const a=A[y*G+x],b=A[f(x,y)];d+=Math.abs(a-b);s+=a+b}return s?1-d/s:1};
+  const m=G-1;
+  const mirror=Math.max(sim((x,y)=>y*G+m-x),sim((x,y)=>(m-y)*G+x),sim((x,y)=>x*G+y),sim((x,y)=>(m-x)*G+m-y));
+  const R=Math.max(1,S/2),rings=new Float32Array(8);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(px[y*W+x])rings[Math.min(7,Math.floor(Math.hypot(x-cx,y-cy)/R*8))]++;
+  const harm=[];for(let k=1;k<=8;k++){let re=0,im=0;for(let i=0;i<B;i++){const a=2*Math.PI*k*i/B;re+=ms[i]*Math.cos(a);im+=ms[i]*Math.sin(a)}harm.push(Math.hypot(re,im)/(area||1))}
+  return {area,fill:area/N,hole:core/N,holes:holes/N,depth,massDepth,mirror,size:S,
+    intricacy:edge/(2*Math.sqrt(Math.PI*area)||1),
+    desc:[...Array.from(rings,v=>v/(area||1)),...harm,area/N,holes/N,core/N,depth,massDepth,mirror]};
+}
+const FAM={cross:'Cross',ringcross:'Ringed cross',pinwheel:'Pinwheel',ring:'Ring',wheel:'Pierced wheel',star:'Rosette',disc:'Disc',knot:'Knot',frieze:'Frieze',seed:'Seed',scatter:'Scatter'};
+const FAMNOTE={cross:'Deep arms, mirror-true: Greek cross, cross pattée, chakana',ringcross:'Arms around an open centre: ringed or Celtic cross',pinwheel:'Arms that twist one way: Brigid’s cross, lauburu',ring:'An open enclosure: labyrinth, wreath',wheel:'A disc pierced with holes: sun cross, endless knot',star:'Spiky but compact: rosette, star',disc:'A dense, rounded tile',knot:'Two-fold turn: Solomon’s knot, Pictish double disc',frieze:'Drifts away in a repeating band: meander, border',seed:'Too small to read',scatter:'No repeat: a random walk'};
+function family(an,s){
+  if(an.kind==='line')return 'frieze';
+  if(an.kind==='finite')return 'scatter';
+  if(s.size<14)return 'seed';
+  if(an.kind==='2'||an.kind==='1')return 'knot';
+  const deep=s.depth<0.5||(s.depth<0.66&&s.massDepth<0.34);
+  if(deep)return s.mirror<0.55?'pinwheel':s.hole>0.03?'ringcross':'cross';
+  if(s.hole>0.08)return 'ring';
+  if(s.mirror<0.5)return 'pinwheel';
+  if(s.holes>0.09||s.hole>0.025)return 'wheel';
+  if(s.massDepth<0.45)return 'star';
+  return 'disc';
+}
+function symCat(an,s){
+  if(an.kind==='line')return 'band';
+  if(an.kind==='2'||an.kind==='1')return 'two';
+  if(an.kind!=='4')return 'none';
+  return s.mirror>=0.72?'mirror':s.mirror<0.55?'twist':'four';
+}
+const SYM={mirror:'4-fold, mirrored',four:'4-fold',twist:'4-fold, twisted',two:'2-fold',band:'Translation (frieze)',none:'None'};
+const complexity=(an,s)=>Math.log2(Math.max(2,an.P||2))*s.intricacy;
+
+/* ================= palettes & colour ================= */
+const PALS=[
+ {k:'granite',name:'Granite',bg:'#2c5263',a:'#161616',b:'#f3f1ea',fab:'#3b6274',sa:'#141414',sb:'#f5f3ec',light:false},
+ {k:'vellum',name:'Blackwork',bg:'#efe6d2',a:'#2a2420',b:null,fab:'#efe6d2',sa:'#1f1a17',sb:null,light:true},
+ {k:'chalk',name:'Chalk',bg:'#1d2b31',a:null,b:'#eef0ea',fab:'#22333a',sa:null,sb:'#eef0ea',light:false},
+ {k:'gilded',name:'Gilded',bg:'#1a1410',a:'#5b3b22',b:'#e2b65b',fab:'#2a1f17',sa:'#7a5232',sb:'#e6bd62',light:false},
+ {k:'assisi',name:'Assisi red',bg:'#ece3d0',a:'#1d1d1d',b:'#b23a2e',fab:'#ece3d0',sa:'#1d1d1d',sb:'#b23a2e',light:true}];
+const u32=h=>{if(!h)return 0;const v=parseInt(h.slice(1),16);return (0xFF<<24|(v&255)<<16|(v>>8&255)<<8|v>>16)>>>0};
+const GRAN=[0,u32('#f3f1ea'),u32('#161616')];
+function colorize(cells,W,H,pal){
+  const img=new ImageData(W,H),o=new Uint32Array(img.data.buffer),lut=[0,u32(pal.b),u32(pal.a)];
+  for(let i=0;i<cells.length;i++)o[i]=lut[cells[i]];return img;
+}
+function thumbCanvas(cells,W,H,size=144){
+  const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');
+  g.fillStyle='#2c5263';g.fillRect(0,0,size,size);
+  const o=document.createElement('canvas');o.width=W;o.height=H;
+  const img=new ImageData(W,H),u=new Uint32Array(img.data.buffer);for(let i=0;i<cells.length;i++)u[i]=GRAN[cells[i]];
+  o.getContext('2d').putImageData(img,0,0);
+  let k=Math.min((size-12)/W,(size-12)/H);if(k>1)k=Math.floor(k);g.imageSmoothingEnabled=k<1;
+  g.drawImage(o,(size-W*k)/2,(size-H*k)/2,W*k,H*k);return c;
+}
+function cloneCanvas(c){const d=document.createElement('canvas');d.width=c.width;d.height=c.height;d.getContext('2d').drawImage(c,0,0);return d}
+
+/* ================= big-number worker ================= */
+const wsrc=`
+function pi(N){const one=1n<<BigInt(N+40);const at=x=>{const X=BigInt(x),xx=X*X;let p=one/X,s=0n,k=1n,neg=false;while(p>0n){const t=p/k;s=neg?s-t:s+t;neg=!neg;p/=xx;k+=2n}return s};return ((16n*at(5)-4n*at(239))>>40n).toString(2).slice(0,N)}
+function eu(N){const one=1n<<BigInt(N+40);let t=one,s=0n,k=1n;while(t>0n){s+=t;t/=k;k++}return (s>>40n).toString(2).slice(0,N)}
+function fa(n){let f=1n;for(let i=2;i<=n;i++)f*=BigInt(i);return f.toString(2).replace(/0+$/,'')||'1'}
+onmessage=e=>{const {k,n,id}=e.data;const s=k==='pi'?pi(n):k==='e'?eu(n):fa(n);const b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i)-48;postMessage({id,b},[b.buffer])}`;
+let worker=null,wid=0;const wcb={};
+function big(k,n){
+  if(!worker){worker=new Worker(URL.createObjectURL(new Blob([wsrc],{type:'text/javascript'})));worker.onmessage=e=>{const f=wcb[e.data.id];delete wcb[e.data.id];f&&f(e.data.b)}}
+  return new Promise(res=>{wcb[++wid]=res;worker.postMessage({k,n,id:wid})});
+}
+function langtonBits(N){
+  const S=2048,g=new Uint8Array(S*S),o=new Uint8Array(N);let x=S/2,y=S/2,d=0,i=0;
+  while(i<N){const q=y*S+x;if(g[q]){g[q]=0;o[i]=0;d=(d+3)&3}else{g[q]=1;o[i]=1;d=(d+1)&3}i++;x+=DX[d];y+=DY[d];if(x<0||y<0||x>=S||y>=S)break}
+  return o.subarray(0,i);
+}
+function parseBits(t,fmtSel){
+  t=t.replace(/0x/gi,'');
+  const binOnly=t.replace(/[^01]/g,''),hex=t.replace(/[^0-9a-fA-F]/g,'');
+  const useBin=fmtSel==='bin'||(fmtSel==='auto'&&hex.length&&/^[01]+$/.test(hex));
+  if(useBin)return Uint8Array.from(binOnly,c=>+c);
+  let s='';for(const c of hex)s+=parseInt(c,16).toString(2).padStart(4,'0');
+  return Uint8Array.from(s,c=>+c);
+}
+
+/* ================= stage ================= */
+const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage'),off=document.createElement('canvas'),octx=off.getContext('2d');
+let curKey=null,cur=null,view={s:1,tx:0,ty:0},pal=PALS[0],vmode='px',d0=0,mode='recip',anim=null,store={},mainJob=0,curShape=null;
+try{store=JSON.parse(localStorage.getItem('antplot2')||'{}')}catch(e){}
+function save(){try{localStorage.setItem('antplot2',JSON.stringify({d0,pal:pal.k,vmode,relief:$('relief').checked}))}catch(e){}}
+function size(){const r=stage.getBoundingClientRect(),k=devicePixelRatio||1;cv.width=Math.round(r.width*k);cv.height=Math.round(r.height*k);draw()}
+function fit(){if(!cur)return;const r=stage.getBoundingClientRect();if(vmode==='weave'){if(!wv.st)buildWeave();let s=Math.min(r.width,r.height)/(Math.max(wv.SW,wv.SH)*2.2);if(s>1)s=Math.floor(s);view={s,tx:r.width/2-wv.SW*s/2,ty:r.height/2-wv.SH*s/2};return draw()}let s=Math.min(r.width/cur.W,(r.height-80)/cur.H)*.9;if(s>1)s=Math.floor(s);view={s,tx:(r.width-cur.W*s)/2,ty:(r.height-cur.H*s)/2+26};draw()}
+function stageBg(){return vmode==='chart'?'#fbfaf6':vmode==='stitch'||vmode==='weave'?pal.fab:pal.bg}
+function recolor(){if(!cur)return;octx.putImageData(colorize(cur.cells,cur.W,cur.H,pal),0,0);wv.st=null}
+function draw(){const k=devicePixelRatio||1;stage.classList.toggle('light',vmode==='chart'||pal.light);paintScene(ctx,k,cv.width/k,cv.height/k,view,true)}
+function paintScene(g,k,r,hgt,V,live){
+  g.setTransform(1,0,0,1,0,0);g.fillStyle=stageBg();g.fillRect(0,0,r*k,hgt*k);
+  if(!cur)return;g.setTransform(k,0,0,k,0,0);
+  const s=V.s;
+  if(vmode==='weave')return drawWeave(g,r,hgt,V);
+  if(vmode==='px'||s<4){
+    g.imageSmoothingEnabled=s<1;
+    if($('relief').checked&&vmode==='px'){g.shadowColor='rgba(0,0,0,.55)';g.shadowOffsetX=Math.max(1,s*.35);g.shadowOffsetY=Math.max(1,s*.35);g.shadowBlur=Math.max(2,s*.6)}
+    g.drawImage(off,V.tx,V.ty,cur.W*s,cur.H*s);g.shadowColor='transparent';
+    if(vmode!=='px'&&live)drawNote('Zoom in to see '+(vmode==='stitch'?'stitches':'the chart'));
+    return;
+  }
+  const x0=Math.max(0,Math.floor(-V.tx/s)),y0=Math.max(0,Math.floor(-V.ty/s));
+  const x1=Math.min(cur.W,Math.ceil((r-V.tx)/s)),y1=Math.min(cur.H,Math.ceil((hgt-V.ty)/s));
+  const c=cur.cells,W=cur.W;
+  if(vmode==='stitch'){
+    if(s>=8){g.fillStyle='rgba(0,0,0,.18)';for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)g.fillRect(V.tx+x*s-1,V.ty+y*s-1,2,2)}
+    g.lineCap='round';
+    for(const [val,col] of [[2,pal.sa],[1,pal.sb]]){if(!col)continue;
+      g.lineWidth=Math.max(1.2,s*.26);g.strokeStyle=col;g.beginPath();
+      for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(c[y*W+x]===val){const px=V.tx+x*s,py=V.ty+y*s,m=s*.18;
+        g.moveTo(px+m,py+s-m);g.lineTo(px+s-m,py+m);g.moveTo(px+m,py+m);g.lineTo(px+s-m,py+s-m)}
+      g.stroke();
+      g.lineWidth=Math.max(.6,s*.06);g.strokeStyle='rgba(255,255,255,.22)';g.beginPath();
+      for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(c[y*W+x]===val){const px=V.tx+x*s,py=V.ty+y*s,m=s*.22;g.moveTo(px+m,py+m);g.lineTo(px+s-m,py+s-m)}
+      g.stroke()}
+  }else{
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const v=c[y*W+x];if(!v)continue;const px=V.tx+x*s,py=V.ty+y*s;
+      if(v===2){g.fillStyle='#2b2b2b';g.fillRect(px,py,s,s)}
+      else{g.fillStyle='#e9e5da';g.fillRect(px,py,s,s);g.fillStyle='#8a8170';g.beginPath();g.arc(px+s/2,py+s/2,Math.max(1,s*.13),0,7);g.fill()}}
+    for(let pass=0;pass<2;pass++){g.strokeStyle=pass?'#6c6c6c':'#cfcabd';g.lineWidth=pass?1.4:.6;g.beginPath();
+      for(let x=x0;x<=x1;x++){if((x%10===0)!==!!pass)continue;const X=Math.round(V.tx+x*s)+.5;g.moveTo(X,V.ty+y0*s);g.lineTo(X,V.ty+y1*s)}
+      for(let y=y0;y<=y1;y++){if((y%10===0)!==!!pass)continue;const Y=Math.round(V.ty+y*s)+.5;g.moveTo(V.tx+x0*s,Y);g.lineTo(V.tx+x1*s,Y)}
+      g.stroke()}
+    if(s>=9){g.fillStyle='#5b5b5b';g.font='11px Inter,sans-serif';g.textAlign='center';
+      for(let x=Math.ceil(x0/10)*10;x<=x1;x+=10)g.fillText(x,V.tx+x*s,Math.max(14,V.ty-6));
+      g.textAlign='right';for(let y=Math.ceil(y0/10)*10;y<=y1;y+=10)g.fillText(y,Math.max(30,V.tx-6),V.ty+y*s+4)}
+  }
+}
+/* weave: the plate as a repeating textile */
+const wv={type:'straight',gap:4,st:null,SW:0,SH:0,can:document.createElement('canvas')};
+function buildWeave(){
+  if(!cur)return;const {W,H,cells}=cur,g=wv.gap;
+  let TW=W+g,TH=H+g;if(wv.type==='rotate'){TW=TH=Math.max(TW,TH)}
+  const base=new Uint8Array(TW*TH),ox=Math.floor((TW-W)/2),oy=Math.floor((TH-H)/2);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)base[(y+oy)*TW+x+ox]=cells[y*W+x];
+  const get=(x,y)=>base[y*TW+x];let SW=TW,SH=TH,f;
+  if(wv.type==='straight')f=(x,y)=>get(x,y);
+  else if(wv.type==='halfdrop'){SW=2*TW;f=(x,y)=>x<TW?get(x,y):get(x-TW,(y+(TH>>1))%TH)}
+  else if(wv.type==='brick'){SH=2*TH;f=(x,y)=>y<TH?get(x,y):get((x+(TW>>1))%TW,y-TH)}
+  else if(wv.type==='mirror'){SW=2*TW;SH=2*TH;f=(x,y)=>get(x<TW?x:2*TW-1-x,y<TH?y:2*TH-1-y)}
+  else{SW=SH=2*TW;const T=TW;f=(x,y)=>{const qx=x<T?0:1,qy=y<T?0:1,u=x%T,v=y%T;
+    if(!qx&&!qy)return get(u,v);if(qx&&!qy)return get(v,T-1-u);if(qx&&qy)return get(T-1-u,T-1-v);return get(T-1-v,u)}}
+  const st=new Uint8Array(SW*SH);for(let y=0;y<SH;y++)for(let x=0;x<SW;x++)st[y*SW+x]=f(x,y);
+  Object.assign(wv,{st,SW,SH});wv.can.width=SW;wv.can.height=SH;
+  const img=new ImageData(SW,SH),o=new Uint32Array(img.data.buffer),lut=[u32(pal.fab),u32(pal.b||pal.fab),u32(pal.a||pal.fab)];
+  for(let i=0;i<st.length;i++)o[i]=lut[st[i]];wv.can.getContext('2d').putImageData(img,0,0);
+}
+function drawWeave(g,r,hgt,V){
+  if(!wv.st)buildWeave();const s=V.s,{SW,SH,st}=wv;
+  if(s<5||!$('wtex').checked){g.imageSmoothingEnabled=s<1;const pt=g.createPattern(wv.can,'repeat');pt.setTransform(new DOMMatrix().translate(V.tx,V.ty).scale(s));g.fillStyle=pt;g.fillRect(0,0,r,hgt);return}
+  const cols=[pal.fab,pal.b||pal.fab,pal.a||pal.fab];
+  const x0=Math.floor(-V.tx/s),y0=Math.floor(-V.ty/s),x1=Math.ceil((r-V.tx)/s),y1=Math.ceil((hgt-V.ty)/s);
+  for(let v=0;v<3;v++){g.fillStyle=cols[v];
+    for(let y=y0;y<y1;y++){const row=((y%SH)+SH)%SH*SW;for(let x=x0;x<x1;x++)if(st[row+((x%SW)+SW)%SW]===v)g.fillRect(V.tx+x*s,V.ty+y*s,s+.5,s+.5)}}
+  const e=s*.16;g.fillStyle='rgba(0,0,0,.28)';
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const px=V.tx+x*s,py=V.ty+y*s;if((x+y)&1){g.fillRect(px,py,e,s);g.fillRect(px+s-e,py,e,s)}else{g.fillRect(px,py,s,e);g.fillRect(px,py+s-e,s,e)}}
+  g.fillStyle='rgba(255,255,255,.16)';
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const px=V.tx+x*s,py=V.ty+y*s;if((x+y)&1)g.fillRect(px+s*.42,py+e,s*.16,s-2*e);else g.fillRect(px+e,py+s*.42,s-2*e,s*.16)}
+}
+function drawNote(t){ctx.font='13px Inter,sans-serif';ctx.fillStyle=pal.light||vmode==='chart'?'#17252c':'#eef0ea';ctx.textAlign='right';ctx.fillText(t,cv.width/(devicePixelRatio||1)-14,26)}
+const ro=new ResizeObserver(()=>{size();fit()});ro.observe(stage);
+function msg(t){$('msg').hidden=!t;$('msg').textContent=t||''}
+
+function show(src,label,meta){
+  stopAnim();curKey=meta&&meta.key||null;
+  const p=plan(src,d0);
+  if(p.W*p.H>36e6){msg('Too large to draw ('+fmt(p.W)+' × '+fmt(p.H)+')');return}
+  p.cells=paint(p);cur=p;off.width=p.W;off.height=p.H;recolor();
+  $('tag').innerHTML='';$('tag').append(label);
+  msg(src.trunc?'Period longer than '+fmt(CAP)+' bits: showing a prefix only':'');
+  const an=p.an;curShape=null;let fam=an.kind==='finite'?'scatter':null;
+  if(an.kind!=='finite'&&p.W*p.H<6e6){
+    const mp=an.kind==='line'?plan(src,d0,2):p,mc=an.kind==='line'?paint(mp):p.cells;
+    curShape=shape(mp,mc);fam=family(an,curShape);
+  }
+  $('kind').textContent=FAM[fam]||'–';$('ksub').textContent=FAMNOTE[fam]||'';
+  const rows=[];
+  if(an.P){rows.push(['Symmetry',curShape?SYM[symCat(an,curShape)]:'—'],['Period',fmt(an.P)+' bits'],['Turn per repeat',['0°','90° right','180°','90° left'][an.h]+(an.kind==='line'?', drift '+an.dx+', '+an.dy:'')]);
+    if(curShape){rows.push(['Mirror match',Math.round(curShape.mirror*100)+'%'],['Complexity',complexity(an,curShape).toFixed(1)]);
+      const rec=meta&&meta.key&&catIndex.get(meta.key);if(rec)rows.push(['Uniqueness',rec.uniqP+'th percentile of the grid']);
+      if(model&&src.per&&an.kind!=='line'&&src.per.length<200000){const pr=model.predict(src.per),big=pr.large>.5,act=Math.max(p.W,p.H)>model.med;let t=(big?'Large':'Small')+' · '+Math.round(100*Math.max(pr.large,1-pr.large))+'%'+(big===act?' ✓':' ✗');
+        if(pr.fam&&an.kind==='4'){const i=pr.fam.indexOf(Math.max(...pr.fam)),g=model.cls[i];t+='; '+FAM[g]+' · '+Math.round(pr.fam[i]*100)+'%'+(g===fam?' ✓':' ✗')}rows.push(['Guess from bits alone',t])}}}
+  else if(src.pre.length)rows.push(['Length',fmt(src.pre.length)+' bits']);
+  let a=0,b=0;for(const v of p.cells){if(v===2)a++;else if(v===1)b++}
+  rows.push(['Extent',fmt(p.W)+' × '+fmt(p.H)+' squares'],['Stitches',fmt(a)+' dark · '+fmt(b)+' light'],
+    ['On 14-count Aida',(p.W/14).toFixed(1)+' × '+(p.H/14).toFixed(1)+' in ('+(p.W/14*2.54).toFixed(1)+' × '+(p.H/14*2.54).toFixed(1)+' cm)']);
+  $('info').innerHTML='';for(const [k,v] of rows){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;$('info').append(dt,dd)}
+  const bb=src.per||src.pre;let s='';for(let i=0;i<Math.min(bb.length,200);i++)s+=bb[i];
+  $('bits').textContent=(src.per?(src.pre.length?'…then repeating: ':'repeating: '):'')+s+(bb.length>200?'…':'');
+  fit();
+}
+/* pan, zoom, pinch */
+const ptrs=new Map();let drag=null,pinch=null;
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;stage.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,tx:view.tx,ty:view.ty};
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:view.s};drag=null}
+  stage.style.cursor='grabbing'});
+stage.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()],r=stage.getBoundingClientRect();zoomAt(pinch.s*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d/view.s,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top)}
+  else if(drag){view.tx=drag.tx+e.clientX-drag.x;view.ty=drag.ty+e.clientY-drag.y;draw()}});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size){drag=null;stage.style.cursor=''}};
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+function zoomAt(f,cx,cy){const s=Math.max(.02,Math.min(80,view.s*f));f=s/view.s;view.tx=cx-(cx-view.tx)*f;view.ty=cy-(cy-view.ty)*f;view.s=s;draw()}
+stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();zoomAt(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+stage.addEventListener('dblclick',fit);
+const mid=()=>{const r=stage.getBoundingClientRect();return [r.width/2,r.height/2]};
+$('zin').onclick=()=>zoomAt(1.4,...mid());$('zout').onclick=()=>zoomAt(1/1.4,...mid());$('zfit').onclick=fit;
+
+/* trace */
+function stopAnim(){if(anim){cancelAnimationFrame(anim.raf);anim=null;if(cur){cur.cells=paint(cur);recolor();draw()}}$('trace').textContent='▶ Trace the ant'}
+$('trace').onclick=()=>{
+  if(!cur)return;if(anim){stopAnim();return}
+  const st=fresh(cur.d0),per=Math.max(1,Math.ceil(cur.steps/+$('speed').value));
+  cur.cells.fill(0);$('trace').textContent='■ Stop';anim={};
+  const tick=()=>{advance(cur.src,st,per,cur.cells,cur.W,cur.ox,cur.oy);recolor();draw();
+    if(st.i<cur.steps)anim.raf=requestAnimationFrame(tick);else{anim=null;$('trace').textContent='▶ Trace the ant'}};
+  tick();
+};
+$('copyimg').onclick=async()=>{
+  try{const blob=await new Promise(r=>cv.toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);msg('Image copied');setTimeout(()=>msg(''),1500)}
+  catch(e){msg('Copying images is not allowed here; take a screenshot instead');setTimeout(()=>msg(''),2500)}
+};
+
+/* ================= sources & controls ================= */
+function setHash(h){try{history.replaceState(null,'','#'+h)}catch(e){}}
+function recip(n){n=Math.max(1,Math.floor(+n)||1);$('n').value=n;const m=odd(n);
+  const lab=document.createDocumentFragment();lab.append('1/'+n);if(m!==n){const sm=document.createElement('small');sm.textContent='same plate as 1/'+m;lab.append(sm)}
+  show(fracSource(1,n),lab,{key:'1/'+m});setHash('n-'+n)}
+function stepOdd(dir){if(playing)flip();let n=odd(+$('n').value||1)+2*dir;if(n<1)n=1;recip(n)}
+const SEEK=[['4','Any 4-fold loop'],['2','Any 2-fold loop'],['line','Frieze (line)'],...['cross','ringcross','pinwheel','ring','wheel','star','disc'].map(f=>['f:'+f,FAM[f]])];
+$('seekf').innerHTML=SEEK.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+function matches(n,want){
+  const src=fracSource(1,n),an=analyse(src);
+  if(!want.startsWith('f:'))return an.kind===want;
+  if(an.kind!=='4'&&an.kind!=='2')return false;
+  const p=plan(src,0);if(p.W*p.H>4e6)return false;return family(an,shape(p,paint(p)))===want.slice(2);
+}
+async function seek(){
+  const id=++mainJob,want=$('seekf').value;let n=odd(+$('n').value||1)+2,tried=0;
+  while(id===mainJob){const t0=performance.now();
+    while(performance.now()-t0<40){if(matches(n,want)){if(id===mainJob)recip(n);return}n+=2;tried++}
+    msg('Searching… n = '+fmt(n));if(tried>40000){msg('Nothing within 40,000 numbers; try again to keep going');$('n').value=n;return}await sleep()}
+}
+async function surprise(){
+  const id=++mainJob;
+  for(let t=0;t<3000&&id===mainJob;t++){const n=2*Math.floor(Math.random()*60000)+1001;
+    const an=analyse(fracSource(1,n));if(an.kind==='4'&&an.P>400){recip(n);return}if(t%50===49)await sleep()}
+}
+async function run(){
+  stopAnim();const id=++mainJob;
+  if(mode==='recip')recip($('n').value);
+  else if(mode==='frac'){const p=Math.floor(+$('fp').value),q=Math.floor(+$('fq').value);if(!(p>0&&q>0&&p<2**45&&q<2**45))return msg('p and q must be positive whole numbers below 2⁴⁵');let pp=odd(p),qq=odd(q);const gg=gcd(pp,qq);pp/=gg;qq/=gg;show(fracSource(p,q),p+'/'+q,{key:pp+'/'+qq});setHash('f-'+p+'-'+q)}
+  else if(mode==='langton'){show({pre:langtonBits(+$('lsteps').value),per:null},'Langton’s ant')}
+  else if(mode==='fact'){const n=Math.min(20000,Math.max(1,Math.floor(+$('fn').value)||1));$('fn').value=n;msg('Computing '+n+'! …');const b=await big('f',n);if(id===mainJob)show({pre:b,per:null},n+'!')}
+  else if(mode==='const'){const k=$('cname').value,N=+$('cbits').value;msg('Computing '+fmt(N)+' bits …');const b=await big(k,N);if(id===mainJob)show({pre:b,per:null},k==='pi'?'π':'e')}
+  else if(mode==='rand'){const L=+$('rlen').value,b=new Uint8Array(L);crypto.getRandomValues(b);for(let i=0;i<L;i++)b[i]&=1;show({pre:b,per:null},'Random')}
+  else if(mode==='custom'){const b=parseBits($('ctext').value,$('cfmt').value);if(!b.length)return msg('Enter some binary or hex digits');show($('crep').checked?{pre:new Uint8Array(0),per:b}:{pre:b,per:null},'Your bits')}
+}
+function press(group,el){for(const x of group.children)x.setAttribute('aria-pressed',x===el)}
+function setMode(m,go=true){mode=m;press($('tabs'),[...$('tabs').children].find(b=>b.dataset.m===m));for(const s of document.querySelectorAll('.mode'))s.hidden=s.dataset.m!==m;if(go)run()}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+$('dirs').onclick=e=>{const b=e.target.closest('button');if(!b)return;d0=+b.dataset.d;press($('dirs'),b);save();if(cur)show(cur.src,$('tag').textContent)};
+$('pals').innerHTML=PALS.map(p=>`<button data-p="${p.k}">${p.name}</button>`).join('');
+function setPal(k){pal=PALS.find(p=>p.k===k)||PALS[0];press($('pals'),[...$('pals').children].find(b=>b.dataset.p===pal.k));recolor();draw();save()}
+function setView(v){const was=vmode;vmode=v;press($('views'),[...$('views').children].find(b=>b.dataset.v===v));$('wopts').hidden=v!=='weave';if(v==='weave'||was==='weave'){wv.st=null;fit()}else if(v!=='px'&&cur&&view.s<6){const [cx,cy]=mid();zoomAt(Math.max(1,10/view.s),cx,cy)}else draw();save()}
+$('pals').onclick=e=>{const b=e.target.closest('button');if(b)setPal(b.dataset.p)};
+$('views').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)};
+$('relief').onchange=()=>{draw();save()};
+$('nprev').onclick=()=>stepOdd(-1);$('nnext').onclick=()=>stepOdd(1);$('n').onchange=()=>recip($('n').value);
+$('seek').onclick=seek;$('surprise').onclick=surprise;
+$('fgo').onclick=run;$('cgo').onclick=run;$('rgo').onclick=run;
+$('fprev').onclick=()=>{$('fn').value=Math.max(1,+$('fn').value-1);run()};$('fnext').onclick=()=>{$('fn').value=+$('fn').value+1;run()};$('fn').onchange=run;
+for(const [id,out] of [['lsteps','lsv'],['cbits','cbv'],['rlen','rlv']]){$(id).oninput=()=>$(out).textContent=fmt(+$(id).value);$(id).onchange=run}
+$('cname').onchange=run;
+addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea,select'))return;const k=e.key;
+  if(mode==='recip'&&(k==='ArrowRight'||k==='ArrowLeft')){e.preventDefault();if(e.shiftKey&&k==='ArrowRight')seek();else stepOdd(k==='ArrowRight'?1:-1)}
+  if(mode==='fact'&&(k==='ArrowRight'||k==='ArrowLeft')){e.preventDefault();(k==='ArrowRight'?$('fnext'):$('fprev')).click()}
+});
+function open(n){if(mode!=='recip')setMode('recip',false);recip(n);$('stage-sec').scrollIntoView({behavior:'smooth',block:'start'})}
+function openFrac(p,q){if(p===1)return open(q);setMode('frac',false);$('fp').value=p;$('fq').value=q;run();$('stage-sec').scrollIntoView({behavior:'smooth',block:'start'})}
+
+/* ================= thumbnails (lazy queue) ================= */
+const queue=[];let qbusy=false;
+function plate(n,label,note){
+  const b=document.createElement('button');b.className='th';b.title='Open 1/'+n+' on the stage';
+  const c=document.createElement('canvas');c.width=c.height=144;const g=c.getContext('2d');g.fillStyle='#2c5263';g.fillRect(0,0,144,144);b.append(c);
+  const s=document.createElement('span');s.textContent=label||'1/'+n;b.append(s);
+  if(note){const em=document.createElement('em');em.textContent=note;b.append(em)}
+  b.onclick=()=>open(n);
+  queue.push(()=>{const p=plan(fracSource(1,n),0);if(p.W*p.H<20e6)g.drawImage(thumbCanvas(paint(p),p.W,p.H),0,0)});
+  if(!qbusy){qbusy=true;setTimeout(pump,30)}
+  return b;
+}
+function pump(){const f=queue.shift();if(!f){qbusy=false;return}f();setTimeout(pump,0)}
+
+/* ================= classification grid ================= */
+let cat=[],catIndex=new Map(),gpos=null,gjob=0,sel={r:null,c:null},sortKey='uniq',ZS=null,CL=[],model=null;
+const CLCOL=['#cfdc6e','#e07a5f','#7fb7be','#f2cc8f','#b39ddb','#81b29a','#f28482','#9ad1d4','#d4a373','#a3b18a','#e5989b','#8ecae6'];
+const AX={
+  shape:{name:'Shape',cats:r=>r.fam,order:['cross','ringcross','pinwheel','ring','wheel','star','disc','knot','frieze','seed'],label:k=>FAM[k]},
+  sym:{name:'Symmetry',cats:r=>r.sym,order:['mirror','four','twist','two','band'],label:k=>SYM[k]},
+  cx:{name:'Complexity',q:'cxQ',label:k=>['Plain','Simple','Moderate','Intricate','Ornate'][k]},
+  size:{name:'Size',q:'sizeQ',label:k=>['Tiny','Small','Medium','Large','Huge'][k]},
+  uniq:{name:'Uniqueness',q:'uniqQ',label:k=>['Common','Familiar','Distinct','Rare','Singular'][k]},
+  clu:{name:'Cluster (learned)',cats:r=>r.clu,get order(){return CL.map((c,i)=>i)},label:k=>CL[k]?CL[k].name:'—'}};
+function fillAxes(){for(const id of ['gy','gx']){const v=$(id).value;$(id).innerHTML=Object.entries(AX).filter(([k])=>k!=='clu'||CL.length).map(([k,a])=>`<option value="${k}">${a.name}</option>`).join('');$(id).value=v&&(v!=='clu'||CL.length)?v:(id==='gy'?'shape':'cx')}}
+fillAxes();$('gy').value='shape';$('gx').value='cx';
+const keyOf=(ax,r)=>AX[ax].q?r[AX[ax].q]:AX[ax].cats(r);
+const keysOf=ax=>AX[ax].q?[0,1,2,3,4]:AX[ax].order;
+const fracLabel=(p,q)=>p+'/'+q;
+function record(p,q){
+  const src=fracSource(p,q),an=analyse(src,2);
+  if(an.kind==='finite')return null;
+  const pl=plan(src,0,2);if(pl.W*pl.H>8e6)return null;
+  const cells=paint(pl),s=shape(pl,cells),fam=family(an,s);
+  return {p,q,key:fracLabel(p,q),src,an,s,fam,sym:symCat(an,s),size:Math.max(pl.W,pl.H),cx:complexity(an,s),thumb:thumbCanvas(cells,pl.W,pl.H,96)};
+}
+function quint(key,qkey){const v=cat.map(r=>r[key]).sort((a,b)=>a-b);const cut=[.2,.4,.6,.8].map(f=>v[Math.floor(f*(v.length-1))]);for(const r of cat){let q=0;while(q<4&&r[key]>cut[q])q++;r[qkey]=q}}
+const zOf=d=>d.map((v,i)=>(v-ZS.mu[i])/(ZS.sd[i]||1));
+const dist2=(a,b)=>{let d=0;for(let i=0;i<a.length;i++)d+=(a[i]-b[i])**2;return d};
+function scoreUniq(){
+  const D=cat[0].s.desc.length,mu=new Float64Array(D),sd=new Float64Array(D);
+  for(const r of cat)r.s.desc.forEach((v,i)=>mu[i]+=v/cat.length);
+  for(const r of cat)r.s.desc.forEach((v,i)=>sd[i]+=(v-mu[i])**2/cat.length);
+  ZS={mu,sd:sd.map(Math.sqrt)};for(const r of cat)r.z=zOf(r.s.desc);
+  for(const r of cat){const ds=[];for(const o of cat)if(o!==r)ds.push(dist2(r.z,o.z));ds.sort((x,y)=>x-y);
+    r.uraw=ds.length?Math.sqrt((ds[0]+(ds[1]??ds[0])+(ds[2]??ds[0]))/3):0}
+  const sorted=cat.map(r=>r.uraw).sort((a,b)=>a-b);
+  for(const r of cat){let lo=0,hi=sorted.length;while(lo<hi){const m=(lo+hi)>>1;if(sorted[m]<r.uraw)lo=m+1;else hi=m}r.uniqP=Math.round(100*lo/Math.max(1,sorted.length-1))}
+  quint('uraw','uniqQ');
+}
+function gridSrcUI(){const v=$('gsrc').value;$('gpl').hidden=v!=='p';$('gstartl').textContent=v==='k'?'Denominator n':'Start at n'}
+$('gsrc').onchange=gridSrcUI;
+async function build(fresh){
+  const id=++gjob,mode=$('gsrc').value;
+  if(fresh||!gpos){cat=[];catIndex=new Map();sel={r:null,c:null};CL=[];fillAxes();
+    const st=Math.max(3,Math.floor(+$('gstart').value)||1001);
+    gpos={mode,p:mode==='p'?Math.max(2,Math.floor(+$('gp').value)||3):1,q:mode==='k'?odd(st):odd(st),k:1,seen:new Set(),from:null}}
+  const N=+$('gcount').value,loops=$('gloops').checked;let done=0,dupes=0;
+  const next=()=>{if(gpos.mode==='k'){if(gpos.k>=gpos.q)return null;const k=gpos.k;gpos.k+=2;return gcd(k,gpos.q)===1?[k,gpos.q]:false}
+    const q=gpos.q;gpos.q+=2;if(gpos.mode==='p'&&(q<=gpos.p||gcd(gpos.p,q)>1))return false;return [gpos.p,q]};
+  while(done<N&&id===gjob){const t0=performance.now();
+    while(done<N&&performance.now()-t0<30){const f=next();if(f===null){done=N;break}done++;if(!f)continue;
+      if(gpos.from===null)gpos.from=fracLabel(...f);gpos.to=fracLabel(...f);
+      if(loops){const k=analyse(fracSource(...f)).kind;if(k!=='4'&&k!=='2')continue}
+      const r=record(...f);if(!r||(loops&&r.fam==='seed'))continue;
+      const sig=r.s.desc.map(v=>v.toFixed(3)).join();if(gpos.seen.has(sig)){dupes++;continue}gpos.seen.add(sig);
+      cat.push(r);catIndex.set(r.key,r)}
+    $('gprog').style.width=(100*done/N)+'%';$('gstat').textContent='Scanning '+(gpos.to||'')+' … '+fmt(cat.length)+' plates kept';
+    await sleep()}
+  if(id!==gjob)return;
+  if(!cat.length){$('gstat').textContent='No plates found in that run.';return}
+  quint('cx','cxQ');quint('size','sizeQ');scoreUniq();
+  $('gstat').textContent=fmt(cat.length)+' plates, '+gpos.from+' to '+gpos.to+(loops?' (loops only, seeds dropped)':'')+(dupes?', '+dupes+' repeats of an identical plate skipped':'')+'.';
+  cluster();trainModel();drawGrid();drawTable();
+}
+function tapRec(r,forceOpen){openFrac(r.p,r.q);if(!forceOpen&&$('gtap').value==='weave')setView('weave')}
+function drawGrid(){
+  const ya=$('gy').value,xa=$('gx').value,yk=keysOf(ya),xk=keysOf(xa),mx=$('mx');
+  const buckets=new Map();for(const r of cat){const k=keyOf(ya,r)+'|'+keyOf(xa,r);(buckets.get(k)||buckets.set(k,[]).get(k)).push(r)}
+  const rowsUsed=yk.filter(y=>cat.some(r=>keyOf(ya,r)===y)),colsUsed=xk.filter(x=>cat.some(r=>keyOf(xa,r)===x));
+  mx.style.gridTemplateColumns=`150px repeat(${colsUsed.length},minmax(110px,1fr))`;mx.innerHTML='';
+  const max=Math.max(1,...[...buckets.values()].map(v=>v.length));
+  const corner=document.createElement('div');corner.className='h';corner.textContent=AX[ya].name+' ↓ · '+AX[xa].name+' →';mx.append(corner);
+  for(const x of colsUsed){const b=document.createElement('button');b.className='h';b.innerHTML='<b></b>';b.firstChild.textContent=AX[xa].label(x);b.append(cat.filter(r=>keyOf(xa,r)===x).length+' plates');
+    b.setAttribute('aria-pressed',sel.r===null&&sel.c===x);b.onclick=()=>{sel={r:null,c:x};drawGrid();drawTable()};mx.append(b)}
+  for(const y of rowsUsed){
+    const h=document.createElement('button');h.className='rh';h.innerHTML='<b></b>';h.firstChild.textContent=AX[ya].label(y);h.append(cat.filter(r=>keyOf(ya,r)===y).length+' plates');
+    h.setAttribute('aria-pressed',sel.r===y&&sel.c===null);h.onclick=()=>{sel={r:y,c:null};drawGrid();drawTable()};mx.append(h);
+    for(const x of colsUsed){const list=(buckets.get(y+'|'+x)||[]).slice().sort((a,b)=>b.uraw-a.uraw);
+      const c=document.createElement('button');c.className='cell heat'+Math.min(4,Math.ceil(4*list.length/max))+(list.length?'':' e');
+      c.setAttribute('aria-label',AX[ya].label(y)+', '+AX[xa].label(x)+': '+list.length+' plates');
+      c.setAttribute('aria-pressed',sel.r===y&&sel.c===x);
+      for(const r of list.slice(0,4)){const t=cloneCanvas(r.thumb);t._r=r;t.title=r.key;c.append(t)}
+      if(list.length){const t=document.createElement('span');t.className='ct';t.textContent=list.length;c.append(t)}
+      c.onclick=e=>{if($('gtap').value==='weave'&&e.target._r)return tapRec(e.target._r);sel={r:y,c:x};drawGrid();drawTable()};mx.append(c)}
+  }
+}
+function drawTable(){
+  const ya=$('gy').value,xa=$('gx').value;
+  let list=cat.filter(r=>(sel.r===null||keyOf(ya,r)===sel.r)&&(sel.c===null||keyOf(xa,r)===sel.c));
+  const symRank={mirror:0,four:1,twist:2,two:3,band:4};
+  const by={uniq:(a,b)=>b.uraw-a.uraw,cx:(a,b)=>b.cx-a.cx,size:(a,b)=>b.size-a.size,sym:(a,b)=>symRank[a.sym]-symRank[b.sym]||b.s.mirror-a.s.mirror,n:(a,b)=>a.q-b.q||a.p-b.p}[sortKey];
+  list.sort(by);
+  const parts=[];if(sel.r!==null)parts.push(AX[ya].label(sel.r));if(sel.c!==null)parts.push(AX[xa].label(sel.c));
+  $('selt').textContent=(parts.length?parts.join(' · '):'All plates')+' — '+list.length;
+  const tb=$('gtab');tb.innerHTML='';const maxCx=Math.max(1,...cat.map(r=>r.cx));
+  for(const r of list.slice(0,150)){
+    const tr=document.createElement('tr');tr.className='pick';tr.tabIndex=0;tr.onclick=()=>tapRec(r);tr.onkeydown=e=>{if(e.key==='Enter')tapRec(r)};
+    const td=(t,cls,l)=>{const d=document.createElement('td');if(cls)d.className=cls;d.dataset.l=l;if(t instanceof Node)d.append(t);else d.textContent=t;tr.append(d);return d};
+    td(cloneCanvas(r.thumb),'','Plate');td(r.key,'num','Fraction');td(FAM[r.fam]+(CL.length?' · '+CL[r.clu].name:''),'','Shape');
+    td(SYM[r.sym]+(r.an.kind==='4'?' · '+Math.round(r.s.mirror*100)+'% mirror':''),'','Symmetry');
+    td(r.size+' sq','num','Size');
+    const c=td(r.cx.toFixed(1),'num','Complexity');const m=document.createElement('span');m.className='meter';m.innerHTML='<i></i>';m.firstChild.style.width=(100*r.cx/maxCx)+'%';c.append(m);
+    td(r.uniqP+'th pct','num','Uniqueness');tb.append(tr);
+  }
+  $('gtabnote').textContent=list.length>150?'Showing the first 150 of '+list.length+'.':'';
+}
+$('gbuild').onclick=()=>build(true);$('gmore').onclick=()=>build(false);
+$('gy').onchange=$('gx').onchange=()=>{sel={r:null,c:null};drawGrid();drawTable()};
+$('gsort').onchange=()=>{sortKey=$('gsort').value;drawTable()};
+function findFamily(f){$('gy').value='shape';if($('gx').value==='shape')$('gx').value='cx';sel={r:f,c:null};
+  $('grid-sec').scrollIntoView({behavior:'smooth'});if(cat.length){drawGrid();drawTable()}else build(true).then(()=>{sel={r:f,c:null};drawGrid();drawTable()})}
+
+/* ================= pattern intelligence ================= */
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* 3 · look-alikes */
+function lookalikes(){
+  if(!cat.length){$('likestat').textContent='Build the classification grid first: the look-alikes come from that scan.';return}
+  if(!curShape){$('likestat').textContent='The stage plate has no repeat to compare.';return}
+  const z=zOf(curShape.desc),key=curKey;
+  const list=cat.filter(r=>r.key!==key).map(r=>({r,d:Math.sqrt(dist2(z,r.z))})).sort((a,b)=>a.d-b.d).slice(0,12);
+  $('likes').innerHTML='';$('likestat').textContent='Closest of '+fmt(cat.length)+' plates in the scan to '+$('tag').firstChild.textContent+'. Lower distance means more alike.';
+  for(const {r,d} of list){const b=document.createElement('button');b.className='th';b.append(cloneCanvas(r.thumb));
+    const s=document.createElement('span');s.textContent=r.key;const em=document.createElement('em');em.textContent=FAM[r.fam]+' · distance '+d.toFixed(2);b.append(s,em);b.onclick=()=>tapRec(r);$('likes').append(b)}
+}
+$('like').onclick=()=>{lookalikes();$('ml-sec').scrollIntoView({behavior:'smooth'})};$('like2').onclick=lookalikes;
+/* 4 · clusters and map */
+function cluster(){
+  if(cat.length<12){CL=[];return}
+  const K=Math.min(+$('kk').value,Math.floor(cat.length/3)),R=rng(7),Z=cat.map(r=>r.z);
+  const C=[Z[Math.floor(R()*Z.length)].slice()];
+  while(C.length<K){const d=Z.map(z=>Math.min(...C.map(c=>dist2(z,c))));const tot=d.reduce((a,b)=>a+b,0);let t=R()*tot,i=0;while(i<d.length-1&&(t-=d[i])>0)i++;C.push(Z[i].slice())}
+  const as=new Int32Array(Z.length);
+  for(let it=0;it<40;it++){let moved=0;
+    Z.forEach((z,i)=>{let b=0,bd=1e18;C.forEach((c,k)=>{const dd=dist2(z,c);if(dd<bd){bd=dd;b=k}});if(as[i]!==b){as[i]=b;moved++}});
+    for(let k=0;k<K;k++){const m=Z.filter((z,i)=>as[i]===k);if(!m.length)continue;C[k]=C[k].map((v,j)=>m.reduce((a,z)=>a+z[j],0)/m.length)}
+    if(!moved&&it)break}
+  cat.forEach((r,i)=>r.clu=as[i]);
+  const mean=(a,f)=>a.reduce((s,r)=>s+f(r),0)/Math.max(1,a.length);
+  const G={size:mean(cat,r=>r.size),cx:mean(cat,r=>r.cx),mir:mean(cat,r=>r.s.mirror),hol:mean(cat,r=>r.s.holes+r.s.hole)};
+  const SDv={size:Math.sqrt(mean(cat,r=>(r.size-G.size)**2))||1,cx:Math.sqrt(mean(cat,r=>(r.cx-G.cx)**2))||1,mir:Math.sqrt(mean(cat,r=>(r.s.mirror-G.mir)**2))||1,hol:Math.sqrt(mean(cat,r=>(r.s.holes+r.s.hole-G.hol)**2))||1};
+  const PL={cross:'crosses',ringcross:'ringed crosses',pinwheel:'pinwheels',ring:'rings',wheel:'pierced wheels',star:'rosettes',disc:'discs',knot:'knots',frieze:'friezes',seed:'seeds'};
+  CL=[];for(let k=0;k<K;k++){const m=cat.filter(r=>r.clu===k);if(!m.length){CL.push({name:'Empty',n:0});continue}
+    const fc={};for(const r of m)fc[r.fam]=(fc[r.fam]||0)+1;const fam=Object.entries(fc).sort((a,b)=>b[1]-a[1])[0][0];
+    const tr=[['size',mean(m,r=>r.size),['Small','Large']],['cx',mean(m,r=>r.cx),['Plain','Ornate']],['mir',mean(m,r=>r.s.mirror),['Twisted','Mirrored']],['hol',mean(m,r=>r.s.holes+r.s.hole),['Solid','Open']]]
+      .map(([k2,v,w])=>[(v-G[k2])/SDv[k2],w]).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0]))[0];
+    CL.push({name:tr[1][tr[0]>0?1:0]+' '+PL[fam],n:m.length,col:CLCOL[k%CLCOL.length]})}
+  const seen={};for(const c of CL){if(seen[c.name]){seen[c.name]++;c.name+=' '+['','II','III','IV','V'][Math.min(4,seen[c.name]-1)]}else seen[c.name]=1}
+  // two main axes (power iteration on the covariance)
+  const D=cat[0].z.length,cov=Array.from({length:D},()=>new Float64Array(D));
+  for(const r of cat)for(let i=0;i<D;i++)for(let j=0;j<D;j++)cov[i][j]+=r.z[i]*r.z[j]/cat.length;
+  const axes=[];for(let a=0;a<2;a++){let v=Array.from({length:D},(x,i)=>Math.sin(i+1+a));
+    for(let it=0;it<80;it++){let w=cov.map(row=>row.reduce((s,c,j)=>s+c*v[j],0));for(const u of axes){const d=w.reduce((s,x,i)=>s+x*u[i],0);w=w.map((x,i)=>x-d*u[i])}const n=Math.hypot(...w)||1;v=w.map(x=>x/n)}
+    axes.push(v)}
+  for(const r of cat){r.mx=r.z.reduce((s,x,i)=>s+x*axes[0][i],0);r.my=r.z.reduce((s,x,i)=>s+x*axes[1][i],0)}
+  fillAxes();drawLegend();drawMap();
+}
+function drawLegend(){$('legend').innerHTML='';CL.forEach((c,k)=>{if(!c.n)return;const b=document.createElement('button');b.innerHTML='<i></i>';b.firstChild.style.background=c.col;b.append(c.name+' · '+c.n);
+  b.onclick=()=>{$('gy').value='clu';if($('gx').value==='clu')$('gx').value='cx';sel={r:k,c:null};drawGrid();drawTable();$('grid-sec').scrollIntoView({behavior:'smooth'})};$('legend').append(b)})}
+let mapHit=[],mapHover=null;
+function drawMap(){
+  const c=$('map'),box=$('mapbox'),k=devicePixelRatio||1,w=box.clientWidth,h=box.clientHeight;c.width=w*k;c.height=h*k;
+  const g=c.getContext('2d');g.setTransform(k,0,0,k,0,0);g.fillStyle='#15232a';g.fillRect(0,0,w,h);mapHit=[];
+  if(!CL.length){g.fillStyle='#a8b9be';g.font='15px Inter,sans-serif';g.fillText(cat.length?'Too few plates to map':'Waiting for the grid scan…',20,30);return}
+  const xs=cat.map(r=>r.mx),ys=cat.map(r=>r.my),lo=a=>a.slice().sort((p,q)=>p-q)[Math.floor(a.length*.02)],hi=a=>a.slice().sort((p,q)=>p-q)[Math.floor(a.length*.98)];
+  const x0=lo(xs),x1=hi(xs),y0=lo(ys),y1=hi(ys),T=Math.max(22,Math.min(44,Math.sqrt(w*h/cat.length)*.8)),pad=T/2+8;
+  for(const r of cat.slice().sort((a,b)=>a.uraw-b.uraw)){
+    const x=pad+(Math.min(x1,Math.max(x0,r.mx))-x0)/((x1-x0)||1)*(w-2*pad),y=pad+(Math.min(y1,Math.max(y0,r.my))-y0)/((y1-y0)||1)*(h-2*pad);
+    g.fillStyle=CL[r.clu].col;g.fillRect(x-T/2-2,y-T/2-2,T+4,T+4);g.drawImage(r.thumb,x-T/2,y-T/2,T,T);mapHit.push({x,y,T,r})}
+  if(mapHover){const {x,y,T,r}=mapHover,S=120;let bx=Math.min(w-S-10,x+T/2+6),by=Math.min(h-S-44,Math.max(6,y-S/2));
+    g.fillStyle='#0d171ccc';g.fillRect(bx-6,by-6,S+12,S+48);g.drawImage(r.thumb,bx,by,S,S);g.fillStyle='#eef0ea';g.font='600 13px Inter,sans-serif';g.fillText(r.key,bx,by+S+16);
+    g.fillStyle='#a8b9be';g.font='12px Inter,sans-serif';g.fillText(CL[r.clu].name,bx,by+S+32)}
+}
+const pickAt=e=>{const b=$('mapbox').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;for(let i=mapHit.length-1;i>=0;i--){const m=mapHit[i];if(Math.abs(m.x-x)<=m.T/2&&Math.abs(m.y-y)<=m.T/2)return m}return null};
+$('mapbox').onpointermove=e=>{const m=pickAt(e);if(m!==mapHover){mapHover=m;drawMap()}};
+$('mapbox').onpointerleave=()=>{mapHover=null;drawMap()};
+$('mapbox').onclick=e=>{const m=pickAt(e);if(m)tapRec(m.r)};
+const mro=new ResizeObserver(()=>drawMap());mro.observe($('mapbox'));
+$('recl').onclick=()=>{if(cat.length){cluster();drawGrid();drawTable()}};$('kk').onchange=$('recl').onclick;
+/* 6 · shape from bits alone */
+function bitFeat(per){
+  const P=per.length,f=[Math.log2(P)];let ones=0;for(const b of per)ones+=b;f.push(ones/P);
+  const tri=new Float64Array(8),quad=new Float64Array(16);
+  for(let i=0;i<P;i++){const a=per[i],b=per[(i+1)%P],c=per[(i+2)%P],d=per[(i+3)%P];tri[a*4+b*2+c]++;quad[a*8+b*4+c*2+d]++}
+  f.push(...Array.from(tri,v=>v/P),...Array.from(quad,v=>v/P));
+  let runs=1,r1=0,r0=0,cur1=0,cur0=0;for(let i=0;i<P;i++){if(i&&per[i]!==per[i-1])runs++;if(per[i]){cur1++;cur0=0}else{cur0++;cur1=0}r1=Math.max(r1,cur1);r0=Math.max(r0,cur0)}
+  f.push(runs/P,Math.log2(1+r1),Math.log2(1+r0));
+  for(const lag of [1,2,3,4,8]){let s=0;for(let i=0;i<P;i++)s+=(per[i]*2-1)*(per[(i+lag)%P]*2-1);f.push(s/P)}
+  let h=0,hx=0,hn=0;for(const b of per){h+=b?1:-1;if(h>hx)hx=h;if(h<hn)hn=h}f.push((hx-hn)/Math.sqrt(P),((h%4)+4)%4===1?1:0);
+  return f;
+}
+function softmaxFit(rows,C,D){
+  const Wt=Array.from({length:C},()=>new Float64Array(D+1));
+  const probs=x=>{const z=Wt.map(w=>w[D]+x.reduce((s,v,i)=>s+v*w[i],0)),m=Math.max(...z),e=z.map(v=>Math.exp(v-m)),t=e.reduce((a,b)=>a+b,0);return e.map(v=>v/t)};
+  const tr=rows.filter(o=>!o.test);
+  for(let ep=0;ep<300;ep++){const G=Array.from({length:C},()=>new Float64Array(D+1));
+    for(const o of tr){const p=probs(o.x);for(let c=0;c<C;c++){const d=p[c]-(c===o.y?1:0);for(let i=0;i<D;i++)G[c][i]+=d*o.x[i];G[c][D]+=d}}
+    for(let c=0;c<C;c++)for(let i=0;i<=D;i++)Wt[c][i]-=0.3*(G[c][i]/tr.length+(i<D?1e-3*Wt[c][i]:0))}
+  const te=rows.filter(o=>o.test);let ok=0;const per=Array.from({length:C},()=>({n:0,ok:0}));
+  for(const o of te){const p=probs(o.x),g=p.indexOf(Math.max(...p));per[o.y].n++;if(g===o.y){ok++;per[o.y].ok++}}
+  const counts=Array.from({length:C},(x,c)=>te.filter(o=>o.y===c).length);
+  return {probs,acc:ok/Math.max(1,te.length),base:Math.max(...counts)/Math.max(1,te.length),per,nte:te.length};
+}
+function trainModel(){
+  const data=cat.filter(r=>r.src.per&&(r.an.kind==='4'||r.an.kind==='2')&&r.fam!=='seed');
+  if(data.length<60){model=null;$('predout').textContent='Need at least 60 loop plates to train; scan more numbers.';return}
+  const X=data.map(r=>bitFeat(r.src.per)),D=X[0].length,mu=new Float64Array(D),sd=new Float64Array(D);
+  for(const x of X)x.forEach((v,i)=>mu[i]+=v/X.length);for(const x of X)x.forEach((v,i)=>sd[i]+=(v-mu[i])**2/X.length);
+  for(let i=0;i<D;i++)sd[i]=Math.sqrt(sd[i])||1;
+  const Z=X.map(x=>x.map((v,i)=>(v-mu[i])/sd[i])),R=rng(11),test=data.map(()=>R()<.25);
+  const med=data.map(r=>r.size).sort((a,b)=>a-b)[Math.floor(data.length/2)];
+  const sizeM=softmaxFit(data.map((r,i)=>({x:Z[i],y:r.size>med?1:0,test:test[i]})),2,D);
+  const four=data.map((r,i)=>({r,i})).filter(o=>o.r.an.kind==='4');const cnt={};for(const o of four)cnt[o.r.fam]=(cnt[o.r.fam]||0)+1;
+  const cls=Object.keys(cnt).filter(k=>cnt[k]>=6);
+  const famM=cls.length>=2?softmaxFit(four.filter(o=>cls.includes(o.r.fam)).map(o=>({x:Z[o.i],y:cls.indexOf(o.r.fam),test:test[o.i]})),cls.length,D):null;
+  const zf=per=>bitFeat(per).map((v,i)=>(v-mu[i])/sd[i]);
+  model={med,cls,size:sizeM,fam:famM,predict:per=>{const z=zf(per),ps=sizeM.probs(z),pf=famM?famM.probs(z):null;return {large:ps[1],fam:pf}}};
+  const out=$('predout');out.innerHTML='';
+  const block=(title,m,note)=>{const d=document.createElement('div');d.style.marginTop='14px';
+    const h=document.createElement('div');h.className='row';h.style.alignItems='baseline';const b=document.createElement('span');b.className='big2';b.textContent=Math.round(m.acc*100)+'%';
+    const t=document.createElement('span');t.textContent=' '+title+': right on '+m.nte+' held-out plates, against '+Math.round(m.base*100)+'% for always guessing the commonest answer.';h.append(b,t);d.append(h);
+    const p=document.createElement('p');p.className='hint';p.textContent=note(m.acc-m.base);d.append(p);out.append(d);return d};
+  block('Large or small (wider than '+med+' squares?)',sizeM,g=>g>.12?'The bits clearly carry size: longer, more lopsided strings wander further before closing.':'Little better than the baseline in this scan.');
+  if(famM){const d=block('Shape family of 4-fold loops',famM,g=>g>.12?'The bits carry real shape information in this scan.':(g>.03?'Only a little better than':'No better than')+' the baseline: which shape a number makes is not written plainly in its bits. That echoes the paper, which found no obvious link between an integer and the shape of its antplot.');
+    const bars=document.createElement('div');bars.className='bars';
+    cls.forEach((k,i)=>{if(!famM.per[i].n)return;const a=document.createElement('span');a.textContent=FAM[k];const b=document.createElement('span');b.className='b';b.innerHTML='<i></i>';b.firstChild.style.width=(100*famM.per[i].ok/famM.per[i].n)+'%';
+      const c=document.createElement('span');c.textContent=famM.per[i].ok+' of '+famM.per[i].n;bars.append(a,b,c)});d.append(bars)}
+}
+$('train').onclick=()=>{if(cat.length)trainModel()};
+
+/* ================= curator's picks ================= */
+const PICKS=[[69599,'A clean Greek-cross outline, hollow as a stencil'],[2207,'Square frame with knotted corners, bold pixels'],[100721,'Four-point star ring, crisp black edging'],[19759,'Saltire of thin, frond-like arms'],[33721,'Four-leaf blossom, petals twisting one way'],[12503,'Spiked star in heavy black outline'],[28399,'Bold pinwheel star, like a shuriken stamp'],[3023,'Lozenge frame, an open diamond'],[64927,'Thick millstone with a round eye'],[112903,'Wreath carrying four rosettes'],[24551,'Granite garland, dense and round'],[111487,'Maltese-like star in fine line'],[32359,'Pierced square tile, like a quilt block'],[47383,'Chunky ring with a maze inside']];
+for(const [n,note] of PICKS)$('picks').append(plate(n,'1/'+n,note));
+
+/* ================= symbol atlas ================= */
+const R4=(el)=>[0,90,180,270].map(a=>el.replace('ROT',`rotate(${a} 50 50)`)).join('');
+const GLYPH={
+ ringcross:`<rect x="43" y="6" width="14" height="88" fill="currentColor"/><rect x="10" y="32" width="80" height="14" fill="currentColor"/><circle cx="50" cy="39" r="21" fill="none" stroke="currentColor" stroke-width="7"/>`,
+ suncross:`<circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="8"/><path d="M50 12V88M12 50H88" stroke="currentColor" stroke-width="8"/>`,
+ brigid:`<rect x="38" y="38" width="24" height="24" fill="none" stroke="currentColor" stroke-width="5"/>`+R4(`<rect x="50" y="6" width="10" height="34" fill="currentColor" transform="ROT"/>`),
+ lauburu:R4(`<path transform="ROT" d="M50 50A12 12 0 0 1 50 26A12 12 0 0 0 50 2A24 24 0 0 1 50 50Z" fill="currentColor"/>`),
+ chakana:`<path fill="currentColor" fill-rule="evenodd" d="M38 8H62V24H76V38H92V62H76V76H62V92H38V76H24V62H8V38H24V24H38Z M50 40A10 10 0 1 0 50.01 40Z"/>`,
+ pattee:R4(`<path transform="ROT" d="M45 50L32 8Q50 14 68 8L55 50Z" fill="currentColor"/>`),
+ solomon:`<rect x="10" y="36" width="80" height="28" rx="14" fill="none" stroke="currentColor" stroke-width="7"/><rect x="36" y="10" width="28" height="80" rx="14" fill="none" stroke="currentColor" stroke-width="7"/>`,
+ endless:`<g transform="rotate(45 50 50)" fill="none" stroke="currentColor" stroke-width="5"><rect x="28" y="28" width="44" height="44"/><path d="M28 43H72M28 57H72M43 28V72M57 28V72"/><circle cx="28" cy="28" r="7"/><circle cx="72" cy="72" r="7"/><circle cx="28" cy="72" r="7"/><circle cx="72" cy="28" r="7"/></g>`,
+ pictish:`<g fill="none" stroke="currentColor" stroke-width="5"><circle cx="27" cy="50" r="17"/><circle cx="73" cy="50" r="17"/><path d="M44 44H56M44 56H56"/></g><path d="M10 82H36L64 18H90" fill="none" stroke="currentColor" stroke-width="6"/><path d="M90 18l-9-5v10z M10 82l9 5v-10z" fill="currentColor"/>`,
+ meander:`<path fill="none" stroke="currentColor" stroke-width="6" d="M4 76V28H40V64H22V46H30 M40 76H52V28H88V64H70V46H78 M88 76H96"/>`,
+ labyrinth:`<g fill="none" stroke="currentColor" stroke-width="5"><path d="M44 90A40 40 0 1 1 56 90"/><path d="M44 78A28 28 0 1 1 56 78"/><path d="M44 66A16 16 0 1 1 56 66"/><path d="M50 22V50"/></g>`,
+ star8:`<g fill="none" stroke="currentColor" stroke-width="6"><rect x="22" y="22" width="56" height="56"/><rect x="22" y="22" width="56" height="56" transform="rotate(45 50 50)"/><circle cx="50" cy="50" r="10"/></g>`};
+const ATLAS=[
+ ['ringcross','Ringed (Celtic) cross','Ireland and Britain · early medieval','A cross with a ring about its crossing. Carved into the stone high crosses of Ireland and Britain, most made between the 8th and 10th centuries; the ring may echo struts on wooden crosses, or a halo.','ringcross','Agate likens 1/18439, a pierced disc, to one.',[18439,18583,9199]],
+ ['suncross','Sun cross','Bronze Age Europe · c. 1800–500 BCE','A cross inside a circle, cut into Scandinavian bedrock beside ships and cup marks and read as a sun or chariot wheel. Some groups have since adopted it as a hate symbol.','wheel','Pierced-wheel plates carry the same quartered disc.',[88799,2903,64927]],
+ ['brigid','St Brigid’s cross','Ireland · woven each 1 February','Plaited from rushes on St Brigid’s Eve and hung to guard the house. Its arms sit off-centre, giving the look of a wheel in motion.','pinwheel','Fig. 21 of the paper is a set of these.',[44423,5519,33721]],
+ ['lauburu','Lauburu','Basque Country · common from the late 1500s','“Four heads”: a hooked cross with comma-shaped ends, carved on chests and gravestones and now a sign of Basque identity.','pinwheel','Twisted 4-fold plates swirl the same way.',[28399,12503,42049]],
+ ['chakana','Chakana','The Andes · c. 4,000 years to the Inca','A stepped, equal-armed cross, often with a central hole or eye, found from early temples through Tiwanaku stonework, Wari textiles and Inca tunics.','cross','Mirror-true crosses with stepped edges.',[69599,138449,84769]],
+ ['pattee','Cross pattée','Crusader orders and heraldry · from the 1100s','Arms narrow at the centre and flare toward the ends; used by crusading orders and on crowns and later military insignia.','cross','Look for crosses whose arm tips widen.',[4943,138449,111487]],
+ ['solomon','Solomon’s knot','Roman mosaics · 1st–6th centuries and after','Two closed loops interlaced at right angles. A late Roman mosaic of one, read as protection from the evil eye, was uncovered at Smyrna (İzmir) in 2026.','knot','Two-fold knots and interlaced rings.',[31403,7135,15771]],
+ ['endless','Endless knot','Indus Valley to Tibet · from c. 2500 BCE','A woven lattice with no start or end, one of the Eight Auspicious Signs of Buddhism, Hinduism and Jainism.','wheel','A disc of holes in a lattice reads the same way.',[18439,32359,47383]],
+ ['pictish','Double disc and Z-rod','Pictish Scotland · c. 6th–7th centuries','Two linked discs crossed by a reversed Z-shaped rod; among the commonest Pictish symbols, and its meaning is lost.','knot','2-fold plates pair two lobes about a centre.',[20999,67879,70343]],
+ ['meander','Meander (Greek key)','Prehistoric Europe, Greece, Shang China','A continuous line folded into a repeating band; also the “thunder pattern” of Chinese bronzes.','frieze','Line antplots step and repeat in exactly this way.',[2783,39893,44345]],
+ ['labyrinth','Cretan labyrinth','Pylos tablet c. 1200 BCE; Knossos coins','A single path folding through seven circuits to the centre, scratched on a clay tablet at Pylos and struck on coins of Knossos.','ring','Ring plates enclose an empty court.',[4297,39977,3023]],
+ ['star8','Eight-pointed star','Mesopotamia to the Islamic world','The star of Inanna/Ishtar; as two overlapping squares it is the Rub el Hizb. A square grid cannot hold eight-fold turning, only four.','star','Rosettes come closest.',[3841,65617,100721]]];
+for(const [g,name,when,text,fam,echo,eg] of ATLAS){
+  const c=document.createElement('article');c.className='card';
+  c.innerHTML=`<div class="gl"><svg viewBox="0 0 100 100" aria-hidden="true">${GLYPH[g]}</svg><div><h3></h3><div class="when"></div></div></div><p></p><div class="echo"></div><div class="acts"></div>`;
+  c.querySelector('h3').textContent=name;c.querySelector('.when').textContent=when;c.querySelector('p').textContent=text;
+  c.querySelector('.echo').textContent='Antplot echo: '+FAM[fam]+'. '+echo;
+  const acts=c.querySelector('.acts');
+  for(const n of eg){const b=document.createElement('button');b.textContent='1/'+n;b.onclick=()=>open(n);acts.append(b)}
+  const f=document.createElement('button');const nm=FAM[fam].toLowerCase();f.textContent='Find '+nm+(/(s|x|ch|sh)$/.test(nm)?'es':'s');f.onclick=()=>findFamily(fam);acts.append(f);
+  $('atlas').append(c);
+}
+
+/* ================= stitch & weave ================= */
+const TEX=[
+ ['Counted cross-stitch','Since the Middle Ages','X-shaped stitches laid in a raster, each one placed by counting the threads of an even-weave cloth such as Aida, sold by how many squares fit an inch.','One antplot square is one cross. The panel gives the stitch count and the finished size on 14-count Aida.',()=>{setPal('granite');setView('stitch');open(4943)},'Stitch 1/4943'],
+ ['Blackwork','Tudor England, 16th century','Black silk on white linen in counted geometric fillings. Its double-running (Holbein) stitch makes a line that looks the same on both sides.','The Blackwork palette keeps only the dark squares, as Agate did for his section dividers.',()=>{setPal('vellum');setView('px');open(19759)},'Blackwork 1/19759'],
+ ['Berlin wool work charts','Berlin, early 1800s','Designs printed on squared “point paper” with a symbol per square, then coloured by hand, so amateurs could work a picture by counting.','Pattern-chart view draws the same kind of sheet, ruled in tens and numbered.',()=>{setView('chart');open(2207)},'Chart 1/2207'],
+ ['Jacquard punched cards','Lyon, 1801','A chain of punched cards, one card per row, decides which warp threads lift for each pass of the shuttle; Babbage later borrowed the idea.','An antplot is driven the same way: each hole or blank, a 1 or 0, decides the next move.',()=>{setMode('custom',false);$('ctext').value='4F279E5E87B785EF0BD30CF349';$('crep').checked=true;$('cfmt').value='hex';run();$('stage-sec').scrollIntoView({behavior:'smooth'})},'Feed it a card'],
+ ['Weaving drafts and drawdowns','Hand-loom notation','A drawdown is a grid in which a black square marks warp on top and a white square weft on top, so weaving is binary at heart.','Granite view is a drawdown: black and white squares, nothing in between.',()=>{setPal('granite');setView('px');open(32359)},'Drawdown 1/32359'],
+ ['Fair Isle','Shetland, 18th century on','Stranded knitting with only two colours per round, worked in bands of OXO motifs and small “peerie” patterns.','Frieze plates make two-colour bands that repeat like a Fair Isle border.',()=>{setPal('assisi');setView('stitch');open(2783)},'Band 1/2783'],
+ ['Kilim','Anatolia, Persia, the Caucasus','Flat, slit-woven rugs whose technique forces angular motifs; many are protective, such as crosses that quarter the evil eye.','The square grid forces antplots into the same stepped geometry.',()=>{setPal('assisi');setView('px');open(69599)},'Kilim 1/69599']];
+for(const [name,when,text,link,act,lab] of TEX){
+  const c=document.createElement('article');c.className='card';
+  c.innerHTML='<h3></h3><div class="when"></div><p></p><div class="echo"></div><div class="acts"><button></button></div>';
+  c.querySelector('h3').textContent=name;c.querySelector('.when').textContent=when;c.querySelector('p').textContent=text;c.querySelector('.echo').textContent=link;
+  const b=c.querySelector('button');b.textContent=lab;b.onclick=act;$('tex').append(c);
+}
+
+/* ================= paper gallery ================= */
+const GROUPS=[
+ ['Line antplots','Fig. 12',[13,113,2783,39893,44345]],['Overwriting lines','Figs. 13–14',[84097,16291]],
+ ['Loop antplots','Fig. 16',[8153,1151,2087,2903,166951,88799,3841,2791,65617]],
+ ['Symmetry of order 2','Fig. 17',[31403,668477,19521,7135,15771,20999,68045,67879,70343]],
+ ['Square antplots','Fig. 18',[3119,4297,4751,7039,39977,46399]],['Crosses','Fig. 19',[4943,5807,42049,18583]],
+ ['Stone crosses','Fig. 20',[138449,8263,6911,84769,18439,42113]],['St Brigid’s crosses','Fig. 21',[44423,9199,180943,5519]]];
+for(const [t,f,ns] of GROUPS){
+  const g=document.createElement('div');g.className='grp';const h=document.createElement('h3');h.textContent=t+' ';const sp=document.createElement('span');sp.textContent='· '+f;h.append(sp);g.append(h);
+  const w=document.createElement('div');w.className='thumbs';for(const n of ns)w.append(plate(n));g.append(w);$('gallery').append(g);
+}
+
+
+/* ================= weave options ================= */
+$('wrep').onclick=e=>{const b=e.target.closest('button');if(!b)return;wv.type=b.dataset.w;press($('wrep'),b);wv.st=null;fit()};
+$('wgap').oninput=()=>{wv.gap=+$('wgap').value;$('wgv').textContent=wv.gap;wv.st=null;draw()};$('wgap').onchange=fit;
+$('wtex').onchange=draw;
+
+/* ================= downloads ================= */
+let dl=null;
+const slugName=()=>'antplot-'+($('tag').firstChild?$('tag').firstChild.textContent:'plate').replace(/[^0-9a-zA-Z]+/g,'-').replace(/^-|-$/g,'')+'-'+vmode;
+async function saveFile(name,data){
+  if(!dl)return msg('Downloads are not available in this view');
+  try{await dl.save({filename:name,data});msg('Saved '+name)}catch(e){msg(e&&e.code==='declined'?'Download cancelled':'Could not save the file ('+(e&&e.code||'error')+')')}
+  setTimeout(()=>msg(''),2500);
+}
+function exportPNG(){
+  if(!cur)return;let w,h,V;
+  if(vmode==='weave'){if(!wv.st)buildWeave();const s=Math.max(2,Math.min(12,Math.floor(4000/(3*Math.max(wv.SW,wv.SH)))));w=3*wv.SW*s;h=3*wv.SH*s;V={s,tx:0,ty:0}}
+  else{const s=vmode==='px'?Math.max(1,Math.min(16,Math.floor(4000/Math.max(cur.W,cur.H)))):Math.max(10,Math.min(24,Math.floor(6000/Math.max(cur.W,cur.H))));
+    const m=vmode==='chart'?40:Math.max(8,s*2);w=cur.W*s+2*m;h=cur.H*s+2*m;V={s,tx:m,ty:m}}
+  if(w*h>120e6)return msg('Too large to export as PNG; try SVG');
+  const c=document.createElement('canvas');c.width=w;c.height=h;paintScene(c.getContext('2d'),1,w,h,V,false);
+  c.toBlob(b=>saveFile(slugName()+'.png',b),'image/png');
+}
+function exportSVG(){
+  if(!cur)return;
+  let cells=cur.cells,W=cur.W,H=cur.H;
+  if(vmode==='weave'){if(!wv.st)buildWeave();W=3*wv.SW;H=3*wv.SH;cells=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)cells[y*W+x]=wv.st[(y%wv.SH)*wv.SW+x%wv.SW]}
+  const U=10,m=vmode==='chart'?30:vmode==='weave'?0:10,parts=[];
+  const runs=(val)=>{let d='';for(let y=0;y<H;y++){let x=0;while(x<W){if(cells[y*W+x]!==val){x++;continue}let e=x;while(e<W&&cells[y*W+e]===val)e++;d+=`M${m+x*U} ${m+y*U}h${(e-x)*U}v${U}h${-(e-x)*U}z`;x=e}}return d};
+  const bg=stageBg();parts.push(`<rect width="${W*U+2*m}" height="${H*U+2*m}" fill="${bg}"/>`);
+  if(vmode==='stitch'){for(const [v,col] of [[2,pal.sa],[1,pal.sb]]){if(!col)continue;let d='';for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(cells[y*W+x]===v){const X=m+x*U,Y=m+y*U;d+=`M${X+2} ${Y+8}L${X+8} ${Y+2}M${X+2} ${Y+2}L${X+8} ${Y+8}`}
+      parts.push(`<path d="${d}" stroke="${col}" stroke-width="2.6" stroke-linecap="round" fill="none"/>`)}}
+  else if(vmode==='chart'){parts.push(`<path d="${runs(1)}" fill="#e9e5da"/>`,`<path d="${runs(2)}" fill="#2b2b2b"/>`);
+    let thin='',bold='';for(let x=0;x<=W;x++)(x%10?(t=>thin+=t):(t=>bold+=t))(`M${m+x*U} ${m}V${m+H*U}`);for(let y=0;y<=H;y++)(y%10?(t=>thin+=t):(t=>bold+=t))(`M${m} ${m+y*U}H${m+W*U}`);
+    parts.push(`<path d="${thin}" stroke="#cfcabd" stroke-width=".6" fill="none"/>`,`<path d="${bold}" stroke="#6c6c6c" stroke-width="1.4" fill="none"/>`);
+    for(let x=0;x<=W;x+=10)parts.push(`<text x="${m+x*U}" y="${m-8}" font-size="9" text-anchor="middle" fill="#5b5b5b" font-family="sans-serif">${x}</text>`);
+    for(let y=10;y<=H;y+=10)parts.push(`<text x="${m-6}" y="${m+y*U+3}" font-size="9" text-anchor="end" fill="#5b5b5b" font-family="sans-serif">${y}</text>`)}
+  else{const a=vmode==='weave'?pal.a||pal.fab:pal.a,b=vmode==='weave'?pal.b||pal.fab:pal.b;if(b)parts.push(`<path d="${runs(1)}" fill="${b}"/>`);if(a)parts.push(`<path d="${runs(2)}" fill="${a}"/>`)}
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W*U+2*m} ${H*U+2*m}" width="${(W*U+2*m)/2}" height="${(H*U+2*m)/2}" shape-rendering="crispEdges">${parts.join('')}</svg>`;
+  saveFile(slugName()+'.svg',svg);
+}
+$('dlpng').onclick=exportPNG;$('dlsvg').onclick=exportSVG;
+if(window.claude&&typeof window.claude.use==='function'){window.claude.use('downloads').then(d=>{dl=d;$('dlrow').hidden=!d;if(!d)$('dlnote').textContent='Downloads are not available in this view.'}).catch(()=>{$('dlnote').textContent='Downloads are not available in this view.'})}
+else{dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return {status:'saved'}}};$('dlrow').hidden=false}
+
+/* ================= flipbook ================= */
+let playing=false;
+async function flip(){
+  if(playing){playing=false;++mainJob;$('play').textContent='▶ Flipbook';return}
+  const id=++mainJob;playing=true;$('play').textContent='■ Stop flipbook';
+  let n=odd(+$('n').value||1);
+  while(id===mainJob){
+    const want=$('playf').value;n+=2;
+    if(want!=='all'){const w=want==='4'?'4':$('seekf').value;const t0=performance.now();
+      while(!matches(n,w)){n+=2;if(performance.now()-t0>40){await sleep();if(id!==mainJob)break}}}
+    if(id!==mainJob)break;recip(n);
+    await new Promise(r=>setTimeout(r,+$('playspd').value))}
+  playing=false;$('play').textContent='▶ Flipbook';
+}
+$('play').onclick=flip;
+
+/* ================= breeding lab ================= */
+const PAR={A:null,B:null};let kids=[],gen=0;
+function bitsOf(src){return src.per?src.per:src.pre}
+function parsePar(t){const m=/^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(t);if(!m)return null;const p=+m[1],q=+m[2];if(!(p>0&&q>0))return null;const src=fracSource(p,q);return src.per?{bits:src.per,label:p+'/'+q}:null}
+function drawPlate(canvas,bits){const g=canvas.getContext('2d'),S=canvas.width;g.fillStyle='#2c5263';g.fillRect(0,0,S,S);
+  const p=plan({pre:new Uint8Array(0),per:bits},0);if(p.W*p.H>20e6)return p;g.drawImage(thumbCanvas(paint(p),p.W,p.H,S),0,0);return p}
+function setPar(k,par){if(!par){$('bstat').textContent='Parent '+k+' must be a fraction such as 1/4943 with a repeating part.';return}PAR[k]=par;$(k==='A'?'pain':'pbin').value=par.label;drawPlate($(k==='A'?'pa':'pb'),par.bits)}
+$('pain').onchange=()=>setPar('A',parsePar($('pain').value));$('pbin').onchange=()=>setPar('B',parsePar($('pbin').value));
+const stagePar=()=>cur&&cur.src.per?{bits:cur.src.per,label:$('tag').firstChild?$('tag').firstChild.textContent:'stage plate'}:null;
+$('pause').onclick=()=>setPar('A',stagePar());$('pbuse').onclick=()=>setPar('B',stagePar());
+function mate(a,b,R){
+  const how=$('bx').value,A=a.length,B=b.length;let c;
+  if(how==='splice'){const i=1+Math.floor(R()*(A-1)),j=Math.floor(R()*(B-1));c=new Uint8Array(i+B-j);c.set(a.subarray(0,i));c.set(b.subarray(j),i)}
+  else if(how==='uniform'){const L=Math.round((A+B)/2);c=new Uint8Array(L);for(let k=0;k<L;k++)c[k]=R()<.5?a[k%A]:b[k%B]}
+  else if(how==='blocks'){const L=Math.max(A,B),bl=4+Math.floor(R()*28);c=new Uint8Array(L);for(let k=0;k<L;k++)c[k]=(Math.floor(k/bl)&1)?b[k%B]:a[k%A]}
+  else{const L=Math.max(A,B);c=new Uint8Array(L);for(let k=0;k<L;k++)c[k]=a[k%A]^b[k%B]}
+  const mu=+$('bmut').value/100;for(let k=0;k<c.length;k++)if(R()<mu)c[k]^=1;
+  if(c.length>30001)c=c.slice(0,30001);
+  if($('bsym').checked&&c.length%2===0)c=c.slice(0,c.length-1);
+  if(c.length<8){const z=new Uint8Array(9);z.set(c);c=z}
+  return c;
+}
+function showKids(){
+  $('kids').innerHTML='';
+  kids.forEach((k,i)=>{const d=document.createElement('div');d.className='kid'+(k.kept?' kept':'');
+    const c=document.createElement('canvas');c.width=c.height=180;c.title='Open on the stage';c.onclick=()=>{show({pre:new Uint8Array(0),per:k.bits},k.label);$('stage-sec').scrollIntoView({behavior:'smooth'})};
+    d.append(c);const sp=document.createElement('span');d.append(sp);
+    const kb=document.createElement('div');kb.className='kb';
+    const mk=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;kb.append(b);return b};
+    mk(k.kept?'♥ Kept':'♡ Keep',()=>{k.kept=!k.kept;showKids()});mk('→ A',()=>{PAR.A={bits:k.bits,label:k.label};$('pain').value=k.label;drawPlate($('pa'),k.bits)});mk('→ B',()=>{PAR.B={bits:k.bits,label:k.label};$('pbin').value=k.label;drawPlate($('pb'),k.bits)});
+    d.append(kb);$('kids').append(d);
+    const p=drawPlate(c,k.bits),an=p.an;sp.textContent=k.label+' · '+fmt(k.bits.length)+' bits · '+(an.kind==='4'?'4-fold':an.kind==='2'?'2-fold':an.kind==='line'?'frieze':'closed')});
+  const kept=kids.filter(k=>k.kept).length;$('bstat').textContent='Generation '+gen+'. '+kept+' kept.'+(kept<2?' Keep two or more to breed from them.':'');
+}
+function breed(fromKept){
+  const R=rng(Date.now()&0xffffff);gen++;
+  let pool=fromKept?kids.filter(k=>k.kept).map(k=>({bits:k.bits,label:k.label})):[PAR.A,PAR.B];
+  if(pool.some(x=>!x)||pool.length<2){$('bstat').textContent=fromKept?'Keep at least two children first.':'Set both parents first.';gen--;return}
+  const keep=fromKept?kids.filter(k=>k.kept):[];
+  const next=[];for(let i=0;i<8;i++){const a=pool[Math.floor(R()*pool.length)];let b=pool[Math.floor(R()*pool.length)];if(pool.length>1)while(b===a)b=pool[Math.floor(R()*pool.length)];
+    next.push({bits:mate(a.bits,b.bits,R),label:'Gen '+gen+' · '+(i+1),kept:false})}
+  kids=[...keep.map(k=>({...k,kept:true})),...next].slice(-16);showKids();
+}
+$('breed').onclick=()=>breed(false);$('evolve').onclick=()=>breed(true);
+$('bmut').oninput=()=>$('bmv').textContent=(+$('bmut').value).toFixed(1);
+setPar('A',parsePar($('pain').value));setPar('B',parsePar($('pbin').value));
+
+/* ================= start ================= */
+if(store.d0!=null){d0=store.d0;press($('dirs'),[...$('dirs').children].find(x=>+x.dataset.d===d0))}
+$('relief').checked=!!store.relief;
+setPal(store.pal||'granite');vmode=store.vmode||'px';press($('views'),[...$('views').children].find(b=>b.dataset.v===vmode));
+gridSrcUI();$('wopts').hidden=vmode!=='weave';
+size();
+function route(){const h=location.hash.slice(1);let m;
+  if((m=/^n-(\d+)$/.exec(h)))return recip(+m[1]);
+  if((m=/^f-(\d+)-(\d+)$/.exec(h))){setMode('frac',false);$('fp').value=m[1];$('fq').value=m[2];return run()}
+  recip(18439)}
+route();addEventListener('hashchange',route);
+build(true);
+}
+</script>
+</body>
+</html>
