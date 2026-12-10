@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Antplot explorer</title>
-<meta name="claude:search" content="An interactive explorer and breeding lab for antplots: the binary digits of numbers walked by a Langton-style ant, where a 1 paints black and turns right and a 0 paints white and turns left. Reciprocals 1/n close into crosses, rings, pinwheels and pierced wheels like carved stone, and the page classifies them in a grid by complexity, size, shape, symmetry and uniqueness. It adds a symbol atlas of ancient crosses and knots, cross-stitch and pattern-chart views drawn from textile grid traditions, a weave view, PNG and SVG downloads, a flipbook, size-steered breeding, in-browser look-alike search, a cluster map and a bits-only shape classifier, curated picks and the paper's figures, on a slate-grey stage.">
+<meta name="claude:search" content="An interactive explorer and breeding lab for antplots: the binary digits of numbers walked by a Langton-style ant, where a 1 paints black and turns right and a 0 paints white and turns left. Reciprocals 1/n close into crosses, rings, pinwheels and pierced wheels like carved stone, and the page classifies them in a grid by complexity, size, shape, symmetry and uniqueness. It adds a symbol atlas of ancient crosses and knots, pattern-chart views drawn from textile grid traditions, a weave view, PNG and SVG downloads, a flipbook, size-steered breeding, in-browser look-alike search, a cluster map and a bits-only shape classifier, curated picks and the paper's figures, on a slate-grey stage.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: quiet, curious, a stonemason's and needleworker's notebook of number-carvings.
    IDEA: a rubbing plate and a sampler chart — numbers carved in slate, then counted onto cloth.
-   PICTURE: the live antplot stage, switchable between granite pixels, cross-stitch and a printed chart.
+   PICTURE: the live antplot stage, switchable between granite pixels, a printed chart and a woven repeat.
    COLOUR and TYPE: slate ground, chalk ink, granite black/white, lichen accent; Cormorant Garamond + Inter.
    LAYOUT: stage dominant with an instrument panel; classification grid, atlas, textiles, galleries below. */
 :root{color-scheme:dark;--bg:#17252c;--panel:#20323a;--line:#34505c;--slate:#2c5263;--ink:#eef0ea;--mute:#a8b9be;--acc:#cfdc6e}
@@ -135,7 +135,7 @@ textarea{width:100%;min-height:84px;padding:8px;font:13px ui-monospace,Menlo,mon
 
     <div class="box">
       <label class="l" style="margin-top:0">View</label>
-      <div class="tabs" id="views"><button data-v="px" aria-pressed="true">Granite</button><button data-v="stitch">Cross-stitch</button><button data-v="chart">Pattern chart</button><button data-v="weave">Weave</button></div>
+      <div class="tabs" id="views"><button data-v="px" aria-pressed="true">Granite</button><button data-v="chart">Pattern chart</button><button data-v="weave">Weave</button></div>
       <label class="l">Palette</label>
       <div class="tabs" id="pals"></div>
       <label class="l">Ant starts facing</label>
@@ -485,11 +485,11 @@ const complexity=(an,s)=>Math.log2(Math.max(2,an.P||2))*s.intricacy;
 
 /* ================= palettes & colour ================= */
 const PALS=[
- {k:'granite',name:'Granite',bg:'#2c5263',a:'#161616',b:'#f3f1ea',fab:'#3b6274',sa:'#141414',sb:'#f5f3ec',light:false},
- {k:'vellum',name:'Blackwork',bg:'#efe6d2',a:'#2a2420',b:null,fab:'#efe6d2',sa:'#1f1a17',sb:null,light:true},
- {k:'chalk',name:'Chalk',bg:'#1d2b31',a:null,b:'#eef0ea',fab:'#22333a',sa:null,sb:'#eef0ea',light:false},
- {k:'gilded',name:'Gilded',bg:'#1a1410',a:'#5b3b22',b:'#e2b65b',fab:'#2a1f17',sa:'#7a5232',sb:'#e6bd62',light:false},
- {k:'assisi',name:'Assisi red',bg:'#ece3d0',a:'#1d1d1d',b:'#b23a2e',fab:'#ece3d0',sa:'#1d1d1d',sb:'#b23a2e',light:true}];
+ {k:'granite',name:'Granite',bg:'#2c5263',a:'#161616',b:'#f3f1ea',fab:'#3b6274',light:false},
+ {k:'vellum',name:'Blackwork',bg:'#efe6d2',a:'#2a2420',b:null,fab:'#efe6d2',light:true},
+ {k:'chalk',name:'Chalk',bg:'#1d2b31',a:null,b:'#eef0ea',fab:'#22333a',light:false},
+ {k:'gilded',name:'Gilded',bg:'#1a1410',a:'#5b3b22',b:'#e2b65b',fab:'#2a1f17',light:false},
+ {k:'assisi',name:'Assisi red',bg:'#ece3d0',a:'#1d1d1d',b:'#b23a2e',fab:'#ece3d0',light:true}];
 const u32=h=>{if(!h)return 0;const v=parseInt(h.slice(1),16);return (0xFF<<24|(v&255)<<16|(v>>8&255)<<8|v>>16)>>>0};
 const GRAN=[0,u32('#f3f1ea'),u32('#161616')];
 function colorize(cells,W,H,pal){
@@ -539,7 +539,7 @@ try{store=JSON.parse(localStorage.getItem('antplot2')||'{}')}catch(e){}
 function save(){try{localStorage.setItem('antplot2',JSON.stringify({d0,pal:pal.k,vmode,relief:$('relief').checked}))}catch(e){}}
 function size(){const r=stage.getBoundingClientRect(),k=devicePixelRatio||1;cv.width=Math.round(r.width*k);cv.height=Math.round(r.height*k);draw()}
 function fit(){if(!cur)return;const r=stage.getBoundingClientRect();if(vmode==='weave'){if(!wv.st)buildWeave();let s=Math.min(r.width,r.height)/(Math.max(wv.SW,wv.SH)*2.2);if(s>1)s=Math.floor(s);view={s,tx:r.width/2-wv.SW*s/2,ty:r.height/2-wv.SH*s/2};return draw()}let s=Math.min(r.width/cur.W,(r.height-80)/cur.H)*.9;if(s>1)s=Math.floor(s);view={s,tx:(r.width-cur.W*s)/2,ty:(r.height-cur.H*s)/2+26};draw()}
-function stageBg(){return vmode==='chart'?'#fbfaf6':vmode==='stitch'||vmode==='weave'?pal.fab:pal.bg}
+function stageBg(){return vmode==='chart'?'#fbfaf6':vmode==='weave'?pal.fab:pal.bg}
 function recolor(){if(!cur)return;octx.putImageData(colorize(cur.cells,cur.W,cur.H,pal),0,0);wv.st=null}
 function draw(){const k=devicePixelRatio||1;stage.classList.toggle('light',vmode==='chart'||pal.light);paintScene(ctx,k,cv.width/k,cv.height/k,view,true)}
 function paintScene(g,k,r,hgt,V,live){
@@ -551,24 +551,13 @@ function paintScene(g,k,r,hgt,V,live){
     g.imageSmoothingEnabled=s<1;
     if($('relief').checked&&vmode==='px'){g.shadowColor='rgba(0,0,0,.55)';g.shadowOffsetX=Math.max(1,s*.35);g.shadowOffsetY=Math.max(1,s*.35);g.shadowBlur=Math.max(2,s*.6)}
     g.drawImage(off,V.tx,V.ty,cur.W*s,cur.H*s);g.shadowColor='transparent';
-    if(vmode!=='px'&&live)drawNote('Zoom in to see '+(vmode==='stitch'?'stitches':'the chart'));
+    if(vmode!=='px'&&live)drawNote('Zoom in to see the chart');
     return;
   }
   const x0=Math.max(0,Math.floor(-V.tx/s)),y0=Math.max(0,Math.floor(-V.ty/s));
   const x1=Math.min(cur.W,Math.ceil((r-V.tx)/s)),y1=Math.min(cur.H,Math.ceil((hgt-V.ty)/s));
   const c=cur.cells,W=cur.W;
-  if(vmode==='stitch'){
-    if(s>=8){g.fillStyle='rgba(0,0,0,.18)';for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)g.fillRect(V.tx+x*s-1,V.ty+y*s-1,2,2)}
-    g.lineCap='round';
-    for(const [val,col] of [[2,pal.sa],[1,pal.sb]]){if(!col)continue;
-      g.lineWidth=Math.max(1.2,s*.26);g.strokeStyle=col;g.beginPath();
-      for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(c[y*W+x]===val){const px=V.tx+x*s,py=V.ty+y*s,m=s*.18;
-        g.moveTo(px+m,py+s-m);g.lineTo(px+s-m,py+m);g.moveTo(px+m,py+m);g.lineTo(px+s-m,py+s-m)}
-      g.stroke();
-      g.lineWidth=Math.max(.6,s*.06);g.strokeStyle='rgba(255,255,255,.22)';g.beginPath();
-      for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(c[y*W+x]===val){const px=V.tx+x*s,py=V.ty+y*s,m=s*.22;g.moveTo(px+m,py+m);g.lineTo(px+s-m,py+s-m)}
-      g.stroke()}
-  }else{
+  {
     for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const v=c[y*W+x];if(!v)continue;const px=V.tx+x*s,py=V.ty+y*s;
       if(v===2){g.fillStyle='#2b2b2b';g.fillRect(px,py,s,s)}
       else{g.fillStyle='#e9e5da';g.fillRect(px,py,s,s);g.fillStyle='#8a8170';g.beginPath();g.arc(px+s/2,py+s/2,Math.max(1,s*.13),0,7);g.fill()}}
@@ -1041,12 +1030,12 @@ for(const [g,name,when,text,fam,echo,eg] of ATLAS){
 
 /* ================= stitch & weave ================= */
 const TEX=[
- ['Counted cross-stitch','Since the Middle Ages','X-shaped stitches laid in a raster, each one placed by counting the threads of an even-weave cloth such as Aida, sold by how many squares fit an inch.','One antplot square is one cross. The panel gives the stitch count and the finished size on 14-count Aida.',()=>{setPal('granite');setView('stitch');open(4943)},'Stitch 1/4943'],
+ ['Counted cross-stitch','Since the Middle Ages','X-shaped stitches laid in a raster, each one placed by counting the threads of an even-weave cloth such as Aida, sold by how many squares fit an inch.','One antplot square is one cross. Pattern-chart view gives the chart to work from, and the panel the stitch count and finished size on 14-count Aida.',()=>{setView('chart');open(4943)},'Chart 1/4943'],
  ['Blackwork','Tudor England, 16th century','Black silk on white linen in counted geometric fillings. Its double-running (Holbein) stitch makes a line that looks the same on both sides.','The Blackwork palette keeps only the dark squares, as Agate did for his section dividers.',()=>{setPal('vellum');setView('px');open(19759)},'Blackwork 1/19759'],
  ['Berlin wool work charts','Berlin, early 1800s','Designs printed on squared “point paper” with a symbol per square, then coloured by hand, so amateurs could work a picture by counting.','Pattern-chart view draws the same kind of sheet, ruled in tens and numbered.',()=>{setView('chart');open(2207)},'Chart 1/2207'],
  ['Jacquard punched cards','Lyon, 1801','A chain of punched cards, one card per row, decides which warp threads lift for each pass of the shuttle; Babbage later borrowed the idea.','An antplot is driven the same way: each hole or blank, a 1 or 0, decides the next move.',()=>{setMode('custom',false);$('ctext').value='4F279E5E87B785EF0BD30CF349';$('crep').checked=true;$('cfmt').value='hex';run();$('stage-sec').scrollIntoView({behavior:'smooth'})},'Feed it a card'],
  ['Weaving drafts and drawdowns','Hand-loom notation','A drawdown is a grid in which a black square marks warp on top and a white square weft on top, so weaving is binary at heart.','Granite view is a drawdown: black and white squares, nothing in between.',()=>{setPal('granite');setView('px');open(32359)},'Drawdown 1/32359'],
- ['Fair Isle','Shetland, 18th century on','Stranded knitting with only two colours per round, worked in bands of OXO motifs and small “peerie” patterns.','Frieze plates make two-colour bands that repeat like a Fair Isle border.',()=>{setPal('assisi');setView('stitch');open(2783)},'Band 1/2783'],
+ ['Fair Isle','Shetland, 18th century on','Stranded knitting with only two colours per round, worked in bands of OXO motifs and small “peerie” patterns.','Frieze plates make two-colour bands that repeat like a Fair Isle border.',()=>{setPal('assisi');setView('px');open(2783)},'Band 1/2783'],
  ['Kilim','Anatolia, Persia, the Caucasus','Flat, slit-woven rugs whose technique forces angular motifs; many are protective, such as crosses that quarter the evil eye.','The square grid forces antplots into the same stepped geometry.',()=>{setPal('assisi');setView('px');open(69599)},'Kilim 1/69599']];
 for(const [name,when,text,link,act,lab] of TEX){
   const c=document.createElement('article');c.className='card';
@@ -1097,9 +1086,7 @@ function exportSVG(){
   const U=10,m=vmode==='chart'?30:vmode==='weave'?0:10,parts=[];
   const runs=(val)=>{let d='';for(let y=0;y<H;y++){let x=0;while(x<W){if(cells[y*W+x]!==val){x++;continue}let e=x;while(e<W&&cells[y*W+e]===val)e++;d+=`M${m+x*U} ${m+y*U}h${(e-x)*U}v${U}h${-(e-x)*U}z`;x=e}}return d};
   const bg=stageBg();parts.push(`<rect width="${W*U+2*m}" height="${H*U+2*m}" fill="${bg}"/>`);
-  if(vmode==='stitch'){for(const [v,col] of [[2,pal.sa],[1,pal.sb]]){if(!col)continue;let d='';for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(cells[y*W+x]===v){const X=m+x*U,Y=m+y*U;d+=`M${X+2} ${Y+8}L${X+8} ${Y+2}M${X+2} ${Y+2}L${X+8} ${Y+8}`}
-      parts.push(`<path d="${d}" stroke="${col}" stroke-width="2.6" stroke-linecap="round" fill="none"/>`)}}
-  else if(vmode==='chart'){parts.push(`<path d="${runs(1)}" fill="#e9e5da"/>`,`<path d="${runs(2)}" fill="#2b2b2b"/>`);
+  if(vmode==='chart'){parts.push(`<path d="${runs(1)}" fill="#e9e5da"/>`,`<path d="${runs(2)}" fill="#2b2b2b"/>`);
     let thin='',bold='';for(let x=0;x<=W;x++)(x%10?(t=>thin+=t):(t=>bold+=t))(`M${m+x*U} ${m}V${m+H*U}`);for(let y=0;y<=H;y++)(y%10?(t=>thin+=t):(t=>bold+=t))(`M${m} ${m+y*U}H${m+W*U}`);
     parts.push(`<path d="${thin}" stroke="#cfcabd" stroke-width=".6" fill="none"/>`,`<path d="${bold}" stroke="#6c6c6c" stroke-width="1.4" fill="none"/>`);
     for(let x=0;x<=W;x+=10)parts.push(`<text x="${m+x*U}" y="${m-8}" font-size="9" text-anchor="middle" fill="#5b5b5b" font-family="sans-serif">${x}</text>`);
@@ -1200,7 +1187,7 @@ setPar('A',parsePar($('pain').value));setPar('B',parsePar($('pbin').value));
 /* ================= start ================= */
 if(store.d0!=null){d0=store.d0;press($('dirs'),[...$('dirs').children].find(x=>+x.dataset.d===d0))}
 $('relief').checked=!!store.relief;
-setPal(store.pal||'granite');vmode=store.vmode||'px';press($('views'),[...$('views').children].find(b=>b.dataset.v===vmode));
+setPal(store.pal||'granite');vmode=['px','chart','weave'].includes(store.vmode)?store.vmode:'px';press($('views'),[...$('views').children].find(b=>b.dataset.v===vmode));
 gridSrcUI();$('wopts').hidden=vmode!=='weave';
 size();
 function route(){const h=location.hash.slice(1);let m;

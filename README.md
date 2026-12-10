@@ -22,7 +22,7 @@ The idea comes from Mark Agate, *Antplot: Visualising Long Binary Strings Using 
 ## What you can do
 
 - **Stage:** plot 1/n, any fraction p/q, Langton's ant itself, factorials n!, π and e (up to 300,000 bits), random bits, or your own binary or hex digits. Pan, zoom, pinch, or trace the ant step by step.
-- **Views:** granite pixels, cross-stitch, a numbered pattern chart, or a woven repeat (straight, half-drop, brick, mirror, turned). Five palettes, including Blackwork and Assisi red.
+- **Views:** granite pixels, a numbered pattern chart, or a woven repeat (straight, half-drop, brick, mirror, turned). Five palettes, including Blackwork and Assisi red.
 - **Downloads:** PNG and SVG of the whole plate in the current view.
 - **Flipbook:** step through n automatically, optionally showing only 4-fold loops or one shape family.
 - **Classification grid:** scan a run of 1/n, p/n or k/n and sort the plates on any two of shape, symmetry, size, complexity, uniqueness and learned cluster.

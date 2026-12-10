@@ -39,7 +39,7 @@ Under the sources, the panel names the plate's **shape family** and lists:
 
 ### View, palette and export
 
-- **Views:** *Granite* (pixels), *Cross-stitch* (X stitches on cloth), *Pattern chart* (a printed chart ruled in tens and numbered), *Weave* (the plate repeated as cloth).
+- **Views:** *Granite* (pixels), *Pattern chart* (a printed chart ruled in tens and numbered), *Weave* (the plate repeated as cloth).
 - **Weave options:** repeat type (straight, half-drop, brick, mirror, turned), space between repeats, and an over-and-under thread texture.
 - **Palettes:** Granite, Blackwork (dark squares only, like the paper's section dividers), Chalk (light squares only), Gilded, Assisi red.
 - **Ant starts facing:** rotates the whole plot. The paper notes the start direction is arbitrary.

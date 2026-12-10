@@ -59,7 +59,6 @@ This is the "stonemason's template" in the paper: the repeat is a template, and 
 ## 4. Views
 
 - **Granite:** one pixel per square, scaled up crisply (or averaged when zoomed far out).
-- **Cross-stitch:** each visited square as an X on cloth, in the palette's two thread colours, with the cloth's holes shown when zoomed in.
 - **Pattern chart:** dark squares filled, light squares marked with a dot, grid lines every square and bold every ten, with numbered rulers.
 - **Weave:** the plate is padded by the chosen gap and arranged into a repeat block:
   - *straight*
@@ -73,4 +72,4 @@ This is the "stonemason's template" in the paper: the repeat is a template, and 
 ## 5. Exports
 
 - **PNG** redraws the whole plate off-screen at a scale chosen to stay within about 4,000–6,000 pixels.
-- **SVG** writes runs of same-coloured squares as one path per colour (crisp edges), X strokes for cross-stitch, or filled squares plus ruled grid lines and numbers for the chart.
+- **SVG** writes runs of same-coloured squares as one path per colour (crisp edges), or filled squares plus ruled grid lines and numbers for the chart.
