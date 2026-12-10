@@ -15,9 +15,9 @@ The script is wrapped in one block and arranged in sections, marked by `/* =====
 | stage | `show`, `paintScene`, `buildWeave`, `drawWeave`, pan/zoom/pinch, trace |
 | sources & controls | `recip`, `run`, `seek`, `surprise`, `open`, `openFrac` |
 | classification grid | `record`, `build`, `scoreUniq`, `drawGrid`, `drawTable` |
-| pattern intelligence | `lookalikes`, `cluster`, `drawMap`, `bitFeat`, `softmaxFit`, `trainModel` |
+| pattern intelligence | `lookalikes`, `cluster`, `drawMap`, `bitFeat`, `stdz`, `ridgeFit`, `softmaxTrain`, `trainModel` (five-fold cross-validation) |
 | downloads | `exportPNG`, `exportSVG`, `saveFile` |
-| flipbook, breeding lab | `flip`, `mate`, `breed`, `showKids` |
+| flipbook, breeding lab | `flip`, `mate`, `breed` (with width steering), `showKids` |
 | atlas, textiles, galleries | data arrays (`ATLAS`, `TEX`, `PICKS`, `GROUPS`) |
 
 A **source** is `{pre: Uint8Array, per: Uint8Array | null}`: leading bits, then an optional repeating part. A **plan** adds the analysis, step count, bounding box and offsets. Painted **cells** use `0` = unvisited, `1` = white (bit 0), `2` = black (bit 1).
@@ -50,6 +50,19 @@ Ideas for a test suite:
 - unit tests for `fracSource` (period = order of 2 mod q)
 - `analyse` (net turn = (2k − P) mod 4)
 - a snapshot of a few plates' cell hashes
+
+## Research scripts
+
+[`research/`](../research) holds the Node scripts behind the findings in [classification-and-ml.md](classification-and-ml.md). `engine.js` and `feat.js` are copies of the page's engine, silhouette reader and bit features. Run them from that folder:
+
+```sh
+node data.js    # scan 1/n for n = 1,001–50,001 and write data.json (about 20 s)
+node cv.js      # scan-size study: repeated five-fold cross-validation
+node knn.js     # nearest-neighbour shape classifier
+node steer.js   # width-steered breeding, four strategies
+```
+
+`data.json` is not committed; `data.js` regenerates it. If you change the page's engine or family rules, copy the change into `engine.js` so the scripts stay in step.
 
 ## Deploying
 

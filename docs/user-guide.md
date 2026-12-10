@@ -33,7 +33,7 @@ Under the sources, the panel names the plate's **shape family** and lists:
 
 - symmetry, period (bits in the repeat), turn per repeat, mirror match, complexity
 - uniqueness (if the plate is in the current grid scan)
-- **Guess from bits alone:** what the two classifiers predict before drawing (✓ / ✗ against the real result)
+- **Guess from bits alone:** the width predicted before drawing, next to the real width, and the shape-family guess (✓ / ✗, marked unreliable because that model does no better than chance)
 - extent, stitch counts (dark and light), and finished size on 14-count Aida cloth
 - the first 200 bits of the repeat
 
@@ -74,6 +74,7 @@ How each axis is measured is in [classification-and-ml.md](classification-and-ml
 - **Keep 4-fold symmetry:** trims each child to an odd number of bits, which guarantees a 90° net turn and so a closed 4-fold loop.
 - **Breed 8 children** from A and B. On each child: click the picture to open it on the stage, **Keep** it, or send it to **→ A** / **→ B**.
 - **Breed from kept** makes the next generation from random pairs of kept children, which stay in the list.
+- **Aim for a width:** set a target width (15–250 squares) and a strategy. The default lets the width model shortlist 300 candidates per child and draws only the best 10. Each child's label shows its real width and the target. The status line reports how many landed within ±25%.
 
 ## Pattern intelligence
 
@@ -81,7 +82,7 @@ All three panels learn from the current grid scan, so build or extend the grid f
 
 - **More like this:** the 12 plates closest to the stage plate.
 - **Pattern map:** every plate placed by similarity and framed in its cluster's colour. Hover to preview, click to open. Choose 5–12 clusters and *Recluster*. Click a legend chip to list that cluster in the grid.
-- **Reading the bits without drawing:** accuracy of the size and shape classifiers on held-out plates, against a baseline. *Retrain* re-runs it.
+- **Reading the bits without drawing:** five-fold cross-validated scores for the width model (R², typical miss, large-or-small accuracy) and the shape-family classifier, each against a baseline, with the spread between folds. *Retrain* re-runs it.
 
 ## Symbol atlas, Stitch and weave, galleries
 
