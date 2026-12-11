@@ -27,7 +27,7 @@ The atlas glyphs are simplified drawings made for this project.
 
 | Tradition | Notes | How the explorer uses it |
 |-----------|-------|--------------------------|
-| Counted cross-stitch | X-shaped stitches laid in a raster, placed by counting threads of an even-weave cloth such as Aida, which is sold by squares per inch (14-count is standard). | Cross-stitch view; stitch counts and finished size at 14-count |
+| Counted cross-stitch | X-shaped stitches laid in a raster, placed by counting threads of an even-weave cloth such as Aida, which is sold by squares per inch (14-count is standard). | Pattern chart view; stitch counts and finished size at 14-count in the readout |
 | Blackwork | Black thread on white linen in counted geometric fillings, popular in Tudor England. Its double-running (Holbein) stitch looks the same on both sides. | Blackwork palette (dark squares only) |
 | Berlin wool work charts | From early-1800s Berlin: designs on squared paper with a mark per square, coloured by hand, so amateurs could work a picture by counting. | Pattern chart view |
 | Jacquard punched cards | Demonstrated in Lyon in 1801: a chain of cards, one per row, decides which warp threads lift for each pass of the shuttle. It later inspired Babbage. | Antplots are driven the same way, one bit per move |

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Antplot explorer</title>
-<meta name="claude:search" content="An interactive explorer and breeding lab for antplots: the binary digits of numbers walked by a Langton-style ant, where a 1 paints black and turns right and a 0 paints white and turns left. Reciprocals 1/n close into crosses, rings, pinwheels and pierced wheels like carved stone, and the page classifies them in a grid by complexity, size, shape, symmetry and uniqueness. It adds a symbol atlas of ancient crosses and knots, cross-stitch and pattern-chart views drawn from textile grid traditions, a weave view, PNG and SVG downloads, a flipbook, in-browser look-alike search, a cluster map and a bits-only shape classifier, curated picks and the paper's figures, on a slate-grey stage.">
+<meta name="claude:search" content="An interactive explorer and breeding lab for antplots: the binary digits of numbers walked by a Langton-style ant, where a 1 paints black and turns right and a 0 paints white and turns left. Reciprocals 1/n close into crosses, rings, pinwheels and pierced wheels like carved stone, and the page classifies them in a grid by complexity, size, shape, symmetry and uniqueness. It adds a symbol atlas of ancient crosses and knots, pattern-chart views drawn from textile grid traditions, a weave view, PNG and SVG downloads, a flipbook, size-steered breeding, in-browser look-alike search, a cluster map and a bits-only shape classifier, curated picks and the paper's figures, on a slate-grey stage.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: quiet, curious, a stonemason's and needleworker's notebook of number-carvings.
    IDEA: a rubbing plate and a sampler chart — numbers carved in slate, then counted onto cloth.
-   PICTURE: the live antplot stage, switchable between granite pixels, cross-stitch and a printed chart.
+   PICTURE: the live antplot stage, switchable between granite pixels, a printed chart and a woven repeat.
    COLOUR and TYPE: slate ground, chalk ink, granite black/white, lichen accent; Cormorant Garamond + Inter.
    LAYOUT: stage dominant with an instrument panel; classification grid, atlas, textiles, galleries below. */
 :root{color-scheme:dark;--bg:#17252c;--panel:#20323a;--line:#34505c;--slate:#2c5263;--ink:#eef0ea;--mute:#a8b9be;--acc:#cfdc6e}
@@ -34,7 +34,7 @@ header{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;padding-bot
 header h1{font-size:clamp(34px,5vw,52px)}
 header p{margin:0;color:var(--mute);max-width:70ch}
 header p b{color:var(--ink);font-weight:500}
-nav.scroll{display:flex;gap:6px;padding:0 max(4vw,16px) 14px}
+nav.scroll{display:flex;gap:6px;padding:0 max(4vw,16px) 14px;scrollbar-width:none}nav.scroll::-webkit-scrollbar{display:none}
 nav a{flex:none;color:var(--mute);text-decoration:none;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:999px}
 nav a:hover{color:var(--ink);border-color:var(--mute)}
 </style>
@@ -135,7 +135,7 @@ textarea{width:100%;min-height:84px;padding:8px;font:13px ui-monospace,Menlo,mon
 
     <div class="box">
       <label class="l" style="margin-top:0">View</label>
-      <div class="tabs" id="views"><button data-v="px" aria-pressed="true">Granite</button><button data-v="stitch">Cross-stitch</button><button data-v="chart">Pattern chart</button><button data-v="weave">Weave</button></div>
+      <div class="tabs" id="views"><button data-v="px" aria-pressed="true">Granite</button><button data-v="chart">Pattern chart</button><button data-v="weave">Weave</button></div>
       <label class="l">Palette</label>
       <div class="tabs" id="pals"></div>
       <label class="l">Ant starts facing</label>
@@ -239,6 +239,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#1c2c33}
 .kids{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:14px}
 .kid{background:var(--slate);border:1px solid transparent;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
 .kid.kept{border-color:var(--acc)}
+.kid .kopen{padding:0;border:0;border-radius:0;background:none;min-height:0;display:block;width:100%}
 .kid canvas{width:100%;aspect-ratio:1;display:block;cursor:pointer}
 .kid .kb{display:flex;flex-wrap:wrap;gap:4px;padding:6px}
 .kid .kb button{min-height:32px;padding:0 8px;font-size:13px;flex:1}
@@ -255,6 +256,11 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#1c2c33}
       <select id="bx" aria-label="Crossover"><option value="splice">Splice: head of A, tail of B</option><option value="uniform">Shuffle: each bit from A or B</option><option value="blocks">Blocks: alternate runs of A and B</option><option value="xor">XOR: where A and B differ</option></select>
       <label class="l" for="bmut" style="margin-top:4px">Mutation: <span id="bmv">1.0</span>% of bits flipped</label><input type="range" id="bmut" min="0" max="8" step="0.5" value="1">
       <label class="chk"><input type="checkbox" id="bsym" checked> Keep 4-fold symmetry</label>
+      <label class="chk"><input type="checkbox" id="bsteer"> Aim for a width</label>
+      <div id="bsteerbox" hidden>
+        <label class="l" for="btw" style="margin-top:2px">Target width: <span id="btv">60</span> squares</label><input type="range" id="btw" min="15" max="250" value="60">
+        <select id="bstrat" aria-label="How to aim"><option value="hyb">Model shortlists 300, draw the best 10</option><option value="model">Model only: best predicted of 40</option><option value="draw">Draw all 40, no model</option></select>
+      </div>
       <div class="row"><button class="pri" id="breed">Breed 8 children</button><button id="evolve">Breed from kept</button></div>
       <p class="hint" id="bstat">Generation 0. Keep two or more children to breed from them.</p></div>
   </div>
@@ -284,7 +290,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#1c2c33}
     <div class="mlp"><h3>Pattern map</h3><p>Every plate placed by similarity (the two main axes of its shape signature) and grouped into clusters by k-means, so new families can emerge without my labels. Hover to read, click to open.</p>
       <div class="row"><label class="hint" style="margin:0">Clusters <select id="kk"><option>5</option><option>6</option><option selected>8</option><option>10</option><option>12</option></select></label><button id="recl">Recluster</button></div>
       <div class="map" id="mapbox"><canvas id="map"></canvas></div><div class="legend" id="legend"></div></div>
-    <div class="mlp"><h3>Reading the bits without drawing</h3><p>Two softmax classifiers that never see the drawing: they read only the bit string (pattern counts, runs, balance, autocorrelation). One guesses whether a plate will be large or small, the other its shape family. Each trains on three quarters of the scan and is scored on the rest; the stage panel shows their guesses for each plate.</p>
+    <div class="mlp"><h3>Reading the bits without drawing</h3><p>Two models that never see the drawing: they read only the bit string (pattern counts, runs, balance, autocorrelation). A ridge regression predicts the plate’s width; a softmax classifier guesses its shape family. Both are scored by five-fold cross-validation on the scan, so every plate is tested once by a model that never saw it; the ± figure is the spread between folds. The width model also steers the breeding lab.</p>
       <div class="row"><button id="train">Retrain</button></div><div id="predout" class="hint">Waiting for the grid scan…</div></div>
   </div>
 </section>
@@ -356,6 +362,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#1c2c33}
     <li><a href="https://www2.cs.arizona.edu/patterns/weaving/webdocs/mo/D/FabricAnalysis.pdf">R. Griswold, From drawdown to draft</a></li>
     <li><a href="https://en.wikipedia.org/wiki/Fair_Isle_(technique)">Fair Isle</a> · <a href="https://en.wikipedia.org/wiki/Kilim_motifs">Kilim motifs</a></li>
   </ul>
+  <p class="hint">Code under the MIT License; text and symbol drawings under CC BY 4.0. Source and docs: <a href="https://github.com/hyphae-splice/antplot-survey" style="color:var(--mute)">github.com/hyphae-splice/antplot-survey</a>.</p>
 </section>
 
 <script>
@@ -478,11 +485,11 @@ const complexity=(an,s)=>Math.log2(Math.max(2,an.P||2))*s.intricacy;
 
 /* ================= palettes & colour ================= */
 const PALS=[
- {k:'granite',name:'Granite',bg:'#2c5263',a:'#161616',b:'#f3f1ea',fab:'#3b6274',sa:'#141414',sb:'#f5f3ec',light:false},
- {k:'vellum',name:'Blackwork',bg:'#efe6d2',a:'#2a2420',b:null,fab:'#efe6d2',sa:'#1f1a17',sb:null,light:true},
- {k:'chalk',name:'Chalk',bg:'#1d2b31',a:null,b:'#eef0ea',fab:'#22333a',sa:null,sb:'#eef0ea',light:false},
- {k:'gilded',name:'Gilded',bg:'#1a1410',a:'#5b3b22',b:'#e2b65b',fab:'#2a1f17',sa:'#7a5232',sb:'#e6bd62',light:false},
- {k:'assisi',name:'Assisi red',bg:'#ece3d0',a:'#1d1d1d',b:'#b23a2e',fab:'#ece3d0',sa:'#1d1d1d',sb:'#b23a2e',light:true}];
+ {k:'granite',name:'Granite',bg:'#2c5263',a:'#161616',b:'#f3f1ea',fab:'#3b6274',light:false},
+ {k:'vellum',name:'Blackwork',bg:'#efe6d2',a:'#2a2420',b:null,fab:'#efe6d2',light:true},
+ {k:'chalk',name:'Chalk',bg:'#1d2b31',a:null,b:'#eef0ea',fab:'#22333a',light:false},
+ {k:'gilded',name:'Gilded',bg:'#1a1410',a:'#5b3b22',b:'#e2b65b',fab:'#2a1f17',light:false},
+ {k:'assisi',name:'Assisi red',bg:'#ece3d0',a:'#1d1d1d',b:'#b23a2e',fab:'#ece3d0',light:true}];
 const u32=h=>{if(!h)return 0;const v=parseInt(h.slice(1),16);return (0xFF<<24|(v&255)<<16|(v>>8&255)<<8|v>>16)>>>0};
 const GRAN=[0,u32('#f3f1ea'),u32('#161616')];
 function colorize(cells,W,H,pal){
@@ -532,7 +539,7 @@ try{store=JSON.parse(localStorage.getItem('antplot2')||'{}')}catch(e){}
 function save(){try{localStorage.setItem('antplot2',JSON.stringify({d0,pal:pal.k,vmode,relief:$('relief').checked}))}catch(e){}}
 function size(){const r=stage.getBoundingClientRect(),k=devicePixelRatio||1;cv.width=Math.round(r.width*k);cv.height=Math.round(r.height*k);draw()}
 function fit(){if(!cur)return;const r=stage.getBoundingClientRect();if(vmode==='weave'){if(!wv.st)buildWeave();let s=Math.min(r.width,r.height)/(Math.max(wv.SW,wv.SH)*2.2);if(s>1)s=Math.floor(s);view={s,tx:r.width/2-wv.SW*s/2,ty:r.height/2-wv.SH*s/2};return draw()}let s=Math.min(r.width/cur.W,(r.height-80)/cur.H)*.9;if(s>1)s=Math.floor(s);view={s,tx:(r.width-cur.W*s)/2,ty:(r.height-cur.H*s)/2+26};draw()}
-function stageBg(){return vmode==='chart'?'#fbfaf6':vmode==='stitch'||vmode==='weave'?pal.fab:pal.bg}
+function stageBg(){return vmode==='chart'?'#fbfaf6':vmode==='weave'?pal.fab:pal.bg}
 function recolor(){if(!cur)return;octx.putImageData(colorize(cur.cells,cur.W,cur.H,pal),0,0);wv.st=null}
 function draw(){const k=devicePixelRatio||1;stage.classList.toggle('light',vmode==='chart'||pal.light);paintScene(ctx,k,cv.width/k,cv.height/k,view,true)}
 function paintScene(g,k,r,hgt,V,live){
@@ -544,24 +551,13 @@ function paintScene(g,k,r,hgt,V,live){
     g.imageSmoothingEnabled=s<1;
     if($('relief').checked&&vmode==='px'){g.shadowColor='rgba(0,0,0,.55)';g.shadowOffsetX=Math.max(1,s*.35);g.shadowOffsetY=Math.max(1,s*.35);g.shadowBlur=Math.max(2,s*.6)}
     g.drawImage(off,V.tx,V.ty,cur.W*s,cur.H*s);g.shadowColor='transparent';
-    if(vmode!=='px'&&live)drawNote('Zoom in to see '+(vmode==='stitch'?'stitches':'the chart'));
+    if(vmode!=='px'&&live)drawNote('Zoom in to see the chart');
     return;
   }
   const x0=Math.max(0,Math.floor(-V.tx/s)),y0=Math.max(0,Math.floor(-V.ty/s));
   const x1=Math.min(cur.W,Math.ceil((r-V.tx)/s)),y1=Math.min(cur.H,Math.ceil((hgt-V.ty)/s));
   const c=cur.cells,W=cur.W;
-  if(vmode==='stitch'){
-    if(s>=8){g.fillStyle='rgba(0,0,0,.18)';for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)g.fillRect(V.tx+x*s-1,V.ty+y*s-1,2,2)}
-    g.lineCap='round';
-    for(const [val,col] of [[2,pal.sa],[1,pal.sb]]){if(!col)continue;
-      g.lineWidth=Math.max(1.2,s*.26);g.strokeStyle=col;g.beginPath();
-      for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(c[y*W+x]===val){const px=V.tx+x*s,py=V.ty+y*s,m=s*.18;
-        g.moveTo(px+m,py+s-m);g.lineTo(px+s-m,py+m);g.moveTo(px+m,py+m);g.lineTo(px+s-m,py+s-m)}
-      g.stroke();
-      g.lineWidth=Math.max(.6,s*.06);g.strokeStyle='rgba(255,255,255,.22)';g.beginPath();
-      for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(c[y*W+x]===val){const px=V.tx+x*s,py=V.ty+y*s,m=s*.22;g.moveTo(px+m,py+m);g.lineTo(px+s-m,py+s-m)}
-      g.stroke()}
-  }else{
+  {
     for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const v=c[y*W+x];if(!v)continue;const px=V.tx+x*s,py=V.ty+y*s;
       if(v===2){g.fillStyle='#2b2b2b';g.fillRect(px,py,s,s)}
       else{g.fillStyle='#e9e5da';g.fillRect(px,py,s,s);g.fillStyle='#8a8170';g.beginPath();g.arc(px+s/2,py+s/2,Math.max(1,s*.13),0,7);g.fill()}}
@@ -609,8 +605,9 @@ function drawNote(t){ctx.font='13px Inter,sans-serif';ctx.fillStyle=pal.light||v
 const ro=new ResizeObserver(()=>{size();fit()});ro.observe(stage);
 function msg(t){$('msg').hidden=!t;$('msg').textContent=t||''}
 
+let curMeta=null,curLabel=null;
 function show(src,label,meta){
-  stopAnim();curKey=meta&&meta.key||null;
+  stopAnim();curKey=meta&&meta.key||null;curMeta=meta||null;curLabel=label instanceof Node?label.cloneNode(true):label;
   const p=plan(src,d0);
   if(p.W*p.H>36e6){msg('Too large to draw ('+fmt(p.W)+' × '+fmt(p.H)+')');return}
   p.cells=paint(p);cur=p;off.width=p.W;off.height=p.H;recolor();
@@ -626,8 +623,8 @@ function show(src,label,meta){
   if(an.P){rows.push(['Symmetry',curShape?SYM[symCat(an,curShape)]:'—'],['Period',fmt(an.P)+' bits'],['Turn per repeat',['0°','90° right','180°','90° left'][an.h]+(an.kind==='line'?', drift '+an.dx+', '+an.dy:'')]);
     if(curShape){rows.push(['Mirror match',Math.round(curShape.mirror*100)+'%'],['Complexity',complexity(an,curShape).toFixed(1)]);
       const rec=meta&&meta.key&&catIndex.get(meta.key);if(rec)rows.push(['Uniqueness',rec.uniqP+'th percentile of the grid']);
-      if(model&&src.per&&an.kind!=='line'&&src.per.length<200000){const pr=model.predict(src.per),big=pr.large>.5,act=Math.max(p.W,p.H)>model.med;let t=(big?'Large':'Small')+' · '+Math.round(100*Math.max(pr.large,1-pr.large))+'%'+(big===act?' ✓':' ✗');
-        if(pr.fam&&an.kind==='4'){const i=pr.fam.indexOf(Math.max(...pr.fam)),g=model.cls[i];t+='; '+FAM[g]+' · '+Math.round(pr.fam[i]*100)+'%'+(g===fam?' ✓':' ✗')}rows.push(['Guess from bits alone',t])}}}
+      if(model&&src.per&&an.kind!=='line'&&src.per.length<200000){const pw=model.width(src.per);let t='width ≈ '+Math.round(pw)+' (actual '+Math.max(p.W,p.H)+')';
+        if(model.fam&&an.kind==='4'){const pf=model.fam(src.per),i=pf.indexOf(Math.max(...pf)),g=model.cls[i];t+='; shape guess '+FAM[g]+(g===fam?' ✓':' ✗')+' (unreliable)'}rows.push(['Guess from bits alone',t])}}}
   else if(src.pre.length)rows.push(['Length',fmt(src.pre.length)+' bits']);
   let a=0,b=0;for(const v of p.cells){if(v===2)a++;else if(v===1)b++}
   rows.push(['Extent',fmt(p.W)+' × '+fmt(p.H)+' squares'],['Stitches',fmt(a)+' dark · '+fmt(b)+' light'],
@@ -707,7 +704,8 @@ async function run(){
 function press(group,el){for(const x of group.children)x.setAttribute('aria-pressed',x===el)}
 function setMode(m,go=true){mode=m;press($('tabs'),[...$('tabs').children].find(b=>b.dataset.m===m));for(const s of document.querySelectorAll('.mode'))s.hidden=s.dataset.m!==m;if(go)run()}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
-$('dirs').onclick=e=>{const b=e.target.closest('button');if(!b)return;d0=+b.dataset.d;press($('dirs'),b);save();if(cur)show(cur.src,$('tag').textContent)};
+$('dirs').onclick=e=>{const b=e.target.closest('button');if(!b)return;d0=+b.dataset.d;press($('dirs'),b);save();if(cur)reshow(false)};
+function reshow(keepView){if(!cur||anim)return;const v={...view};show(cur.src,typeof curLabel==='string'?curLabel:curLabel.cloneNode(true),curMeta);if(keepView){view=v;draw()}}
 $('pals').innerHTML=PALS.map(p=>`<button data-p="${p.k}">${p.name}</button>`).join('');
 function setPal(k){pal=PALS.find(p=>p.k===k)||PALS[0];press($('pals'),[...$('pals').children].find(b=>b.dataset.p===pal.k));recolor();draw();save()}
 function setView(v){const was=vmode;vmode=v;press($('views'),[...$('views').children].find(b=>b.dataset.v===v));$('wopts').hidden=v!=='weave';if(v==='weave'||was==='weave'){wv.st=null;fit()}else if(v!=='px'&&cur&&view.s<6){const [cx,cy]=mid();zoomAt(Math.max(1,10/view.s),cx,cy)}else draw();save()}
@@ -929,42 +927,61 @@ function bitFeat(per){
   let h=0,hx=0,hn=0;for(const b of per){h+=b?1:-1;if(h>hx)hx=h;if(h<hn)hn=h}f.push((hx-hn)/Math.sqrt(P),((h%4)+4)%4===1?1:0);
   return f;
 }
-function softmaxFit(rows,C,D){
-  const Wt=Array.from({length:C},()=>new Float64Array(D+1));
-  const probs=x=>{const z=Wt.map(w=>w[D]+x.reduce((s,v,i)=>s+v*w[i],0)),m=Math.max(...z),e=z.map(v=>Math.exp(v-m)),t=e.reduce((a,b)=>a+b,0);return e.map(v=>v/t)};
-  const tr=rows.filter(o=>!o.test);
-  for(let ep=0;ep<300;ep++){const G=Array.from({length:C},()=>new Float64Array(D+1));
-    for(const o of tr){const p=probs(o.x);for(let c=0;c<C;c++){const d=p[c]-(c===o.y?1:0);for(let i=0;i<D;i++)G[c][i]+=d*o.x[i];G[c][D]+=d}}
-    for(let c=0;c<C;c++)for(let i=0;i<=D;i++)Wt[c][i]-=0.3*(G[c][i]/tr.length+(i<D?1e-3*Wt[c][i]:0))}
-  const te=rows.filter(o=>o.test);let ok=0;const per=Array.from({length:C},()=>({n:0,ok:0}));
-  for(const o of te){const p=probs(o.x),g=p.indexOf(Math.max(...p));per[o.y].n++;if(g===o.y){ok++;per[o.y].ok++}}
-  const counts=Array.from({length:C},(x,c)=>te.filter(o=>o.y===c).length);
-  return {probs,acc:ok/Math.max(1,te.length),base:Math.max(...counts)/Math.max(1,te.length),per,nte:te.length};
-}
-function trainModel(){
-  const data=cat.filter(r=>r.src.per&&(r.an.kind==='4'||r.an.kind==='2')&&r.fam!=='seed');
+function solveLin(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];
+  for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}
+  const x=new Array(n).fill(0);for(let i=n-1;i>=0;i--){let t=b[i];for(let c=i+1;c<n;c++)t-=A[i][c]*x[c];x[i]=t/A[i][i]}return x}
+function stdz(rows){const D=rows[0].x.length,mu=new Float64Array(D),sd=new Float64Array(D);
+  for(const o of rows)o.x.forEach((v,i)=>mu[i]+=v/rows.length);for(const o of rows)o.x.forEach((v,i)=>sd[i]+=(v-mu[i])**2/rows.length);
+  for(let i=0;i<D;i++)sd[i]=Math.sqrt(sd[i])||1;return x=>{const z=x.map((v,i)=>(v-mu[i])/sd[i]);z.push(1);return z}}
+function ridgeFit(rows,z){const D=z(rows[0].x).length,A=Array.from({length:D},()=>new Array(D).fill(0)),b=new Array(D).fill(0);
+  for(const o of rows){const v=z(o.x),y=Math.log2(o.w);for(let i=0;i<D;i++){b[i]+=v[i]*y;for(let j=0;j<D;j++)A[i][j]+=v[i]*v[j]}}
+  for(let i=0;i<D-1;i++)A[i][i]+=1;const w=solveLin(A,b);return x=>{const v=z(x);let t=0;for(let i=0;i<D;i++)t+=v[i]*w[i];return t}}
+function softmaxTrain(rows,z,cls,ep=150){const C=cls.length,Z=rows.map(o=>({v:z(o.x),y:cls.indexOf(o.fam)})),D=Z[0].v.length,W=Array.from({length:C},()=>new Float64Array(D));
+  const pr=v=>{const t=W.map(w=>{let a=0;for(let i=0;i<D;i++)a+=w[i]*v[i];return a}),m=Math.max(...t),e=t.map(u=>Math.exp(u-m)),q=e.reduce((a,c)=>a+c,0);return e.map(u=>u/q)};
+  for(let e=0;e<ep;e++){const G=Array.from({length:C},()=>new Float64Array(D));
+    for(const o of Z){const p=pr(o.v);for(let c=0;c<C;c++){const d=p[c]-(c===o.y?1:0);for(let i=0;i<D;i++)G[c][i]+=d*o.v[i]}}
+    for(let c=0;c<C;c++)for(let i=0;i<D;i++)W[c][i]-=.3*(G[c][i]/Z.length+(i<D-1?1e-3*W[c][i]:0))}
+  return x=>pr(z(x))}
+const msd=a=>{const m=a.reduce((s,v)=>s+v,0)/a.length;return [m,Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length)]};
+let trainJob=0;
+async function trainModel(){
+  const id=++trainJob;
+  const data=cat.filter(r=>r.src.per&&(r.an.kind==='4'||r.an.kind==='2')&&r.fam!=='seed'&&r.src.per.length<200000);
   if(data.length<60){model=null;$('predout').textContent='Need at least 60 loop plates to train; scan more numbers.';return}
-  const X=data.map(r=>bitFeat(r.src.per)),D=X[0].length,mu=new Float64Array(D),sd=new Float64Array(D);
-  for(const x of X)x.forEach((v,i)=>mu[i]+=v/X.length);for(const x of X)x.forEach((v,i)=>sd[i]+=(v-mu[i])**2/X.length);
-  for(let i=0;i<D;i++)sd[i]=Math.sqrt(sd[i])||1;
-  const Z=X.map(x=>x.map((v,i)=>(v-mu[i])/sd[i])),R=rng(11),test=data.map(()=>R()<.25);
-  const med=data.map(r=>r.size).sort((a,b)=>a-b)[Math.floor(data.length/2)];
-  const sizeM=softmaxFit(data.map((r,i)=>({x:Z[i],y:r.size>med?1:0,test:test[i]})),2,D);
-  const four=data.map((r,i)=>({r,i})).filter(o=>o.r.an.kind==='4');const cnt={};for(const o of four)cnt[o.r.fam]=(cnt[o.r.fam]||0)+1;
-  const cls=Object.keys(cnt).filter(k=>cnt[k]>=6);
-  const famM=cls.length>=2?softmaxFit(four.filter(o=>cls.includes(o.r.fam)).map(o=>({x:Z[o.i],y:cls.indexOf(o.r.fam),test:test[o.i]})),cls.length,D):null;
-  const zf=per=>bitFeat(per).map((v,i)=>(v-mu[i])/sd[i]);
-  model={med,cls,size:sizeM,fam:famM,predict:per=>{const z=zf(per),ps=sizeM.probs(z),pf=famM?famM.probs(z):null;return {large:ps[1],fam:pf}}};
-  const out=$('predout');out.innerHTML='';
-  const block=(title,m,note)=>{const d=document.createElement('div');d.style.marginTop='14px';
-    const h=document.createElement('div');h.className='row';h.style.alignItems='baseline';const b=document.createElement('span');b.className='big2';b.textContent=Math.round(m.acc*100)+'%';
-    const t=document.createElement('span');t.textContent=' '+title+': right on '+m.nte+' held-out plates, against '+Math.round(m.base*100)+'% for always guessing the commonest answer.';h.append(b,t);d.append(h);
-    const p=document.createElement('p');p.className='hint';p.textContent=note(m.acc-m.base);d.append(p);out.append(d);return d};
-  block('Large or small (wider than '+med+' squares?)',sizeM,g=>g>.12?'The bits clearly carry size: longer, more lopsided strings wander further before closing.':'Little better than the baseline in this scan.');
-  if(famM){const d=block('Shape family of 4-fold loops',famM,g=>g>.12?'The bits carry real shape information in this scan.':(g>.03?'Only a little better than':'No better than')+' the baseline: which shape a number makes is not written plainly in its bits. That echoes the paper, which found no obvious link between an integer and the shape of its antplot.');
-    const bars=document.createElement('div');bars.className='bars';
-    cls.forEach((k,i)=>{if(!famM.per[i].n)return;const a=document.createElement('span');a.textContent=FAM[k];const b=document.createElement('span');b.className='b';b.innerHTML='<i></i>';b.firstChild.style.width=(100*famM.per[i].ok/famM.per[i].n)+'%';
-      const c=document.createElement('span');c.textContent=famM.per[i].ok+' of '+famM.per[i].n;bars.append(a,b,c)});d.append(bars)}
+  $('predout').textContent='Training on '+fmt(data.length)+' plates…';await sleep();
+  const rows=data.map((r,i)=>({x:bitFeat(r.src.per),w:r.size,fam:r.fam,four:r.an.kind==='4',key:r.key}));
+  const R=rng(3),order=rows.map((o,i)=>[R(),i]).sort((a,b)=>a[0]-b[0]);order.forEach(([,i],k)=>rows[i].fold=k%5);
+  const M={r2:[],err:[],lg:[],lgb:[],fa:[],fb:[]};let clsAll=null;
+  for(let k=0;k<5;k++){
+    $('predout').textContent='Cross-validating: fold '+(k+1)+' of 5…';await sleep();if(id!==trainJob)return;
+    const tr=rows.filter(o=>o.fold!==k),te=rows.filter(o=>o.fold===k),z=stdz(tr),pw=ridgeFit(tr,z);
+    const my=tr.reduce((a,o)=>a+Math.log2(o.w),0)/tr.length,med=tr.map(o=>o.w).sort((a,b)=>a-b)[tr.length>>1];
+    let sse=0,sst=0,ok=0;const errs=[];for(const o of te){const p=pw(o.x),y=Math.log2(o.w);sse+=(p-y)**2;sst+=(y-my)**2;errs.push(Math.abs(p-y));if((p>Math.log2(med))===(o.w>med))ok++}
+    errs.sort((a,b)=>a-b);const big=te.filter(o=>o.w>med).length;
+    M.r2.push(1-sse/sst);M.err.push(2**errs[errs.length>>1]);M.lg.push(ok/te.length);M.lgb.push(Math.max(big,te.length-big)/te.length);
+    const tr4=tr.filter(o=>o.four),te4=te.filter(o=>o.four),cnt={};for(const o of tr4)cnt[o.fam]=(cnt[o.fam]||0)+1;
+    const cls=Object.keys(cnt).filter(c=>cnt[c]>=6);
+    if(cls.length>=2&&te4.length>=5){const z4=stdz(tr4),f=softmaxTrain(tr4.filter(o=>cls.includes(o.fam)),z4,cls),common=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0];
+      let fo=0,fb=0;for(const o of te4){const p=f(o.x);if(cls[p.indexOf(Math.max(...p))]===o.fam)fo++;if(o.fam===common)fb++}M.fa.push(fo/te4.length);M.fb.push(fb/te4.length)}
+  }
+  // final models on everything
+  const z=stdz(rows),pw=ridgeFit(rows,z),f4=rows.filter(o=>o.four),cnt={};for(const o of f4)cnt[o.fam]=(cnt[o.fam]||0)+1;
+  clsAll=Object.keys(cnt).filter(c=>cnt[c]>=6);let pf=null;
+  if(clsAll.length>=2){await sleep();pf=softmaxTrain(f4.filter(o=>clsAll.includes(o.fam)),stdz(f4),clsAll)}
+  if(id!==trainJob)return;
+  model={cls:clsAll,width:per=>2**pw(bitFeat(per)),widthLog:feat=>pw(feat),fam:pf?per=>pf(bitFeat(per)):null};
+  const out=$('predout');out.innerHTML='';const pc=([m,sd])=>Math.round(m*100)+'% ± '+Math.round(sd*100);
+  const block=(big,title,lines)=>{const d=document.createElement('div');d.style.marginTop='14px';const h=document.createElement('div');h.className='row';h.style.alignItems='baseline';
+    const b=document.createElement('span');b.className='big2';b.textContent=big;const t=document.createElement('span');t.textContent=' '+title;h.append(b,t);d.append(h);
+    for(const l of lines){const p=document.createElement('p');p.className='hint';p.textContent=l;d.append(p)}out.append(d)};
+  const [e]=msd(M.err);
+  block('R² '+msd(M.r2)[0].toFixed(2),'width from bits, '+fmt(rows.length)+' plates, five-fold cross-validation',
+    ['Typical miss ×'+e.toFixed(2)+' (half of all guesses land within '+Math.round((e-1)*100)+'% of the true width). Spread of R² across folds: ± '+msd(M.r2)[1].toFixed(2)+'.',
+     'As a large-or-small call: '+pc(msd(M.lg))+' right, against '+pc(msd(M.lgb))+' for always guessing the commoner answer.']);
+  if(M.fa.length){const [fa]=msd(M.fa),[fb]=msd(M.fb),g=fa-fb;
+    block(pc(msd(M.fa)),'shape family of 4-fold loops, against '+pc(msd(M.fb))+' for always guessing the commonest family',
+      [(g>.08?'The bits carry some shape information in this scan.':(g>.02?'Only a little better than':'No better than')+' the baseline.')+' In a larger offline test (9,716 loops, n up to 50,000), neither this classifier nor a non-linear nearest-neighbour one beat the baseline at any scan size: which shape a number makes is not written plainly in its bits, echoing the paper’s observation that no obvious link between an integer and its antplot’s shape has been found.'])}
+  reshow(true);
 }
 $('train').onclick=()=>{if(cat.length)trainModel()};
 
@@ -1013,12 +1030,12 @@ for(const [g,name,when,text,fam,echo,eg] of ATLAS){
 
 /* ================= stitch & weave ================= */
 const TEX=[
- ['Counted cross-stitch','Since the Middle Ages','X-shaped stitches laid in a raster, each one placed by counting the threads of an even-weave cloth such as Aida, sold by how many squares fit an inch.','One antplot square is one cross. The panel gives the stitch count and the finished size on 14-count Aida.',()=>{setPal('granite');setView('stitch');open(4943)},'Stitch 1/4943'],
+ ['Counted cross-stitch','Since the Middle Ages','X-shaped stitches laid in a raster, each one placed by counting the threads of an even-weave cloth such as Aida, sold by how many squares fit an inch.','One antplot square is one cross. Pattern-chart view gives the chart to work from, and the panel the stitch count and finished size on 14-count Aida.',()=>{setView('chart');open(4943)},'Chart 1/4943'],
  ['Blackwork','Tudor England, 16th century','Black silk on white linen in counted geometric fillings. Its double-running (Holbein) stitch makes a line that looks the same on both sides.','The Blackwork palette keeps only the dark squares, as Agate did for his section dividers.',()=>{setPal('vellum');setView('px');open(19759)},'Blackwork 1/19759'],
  ['Berlin wool work charts','Berlin, early 1800s','Designs printed on squared “point paper” with a symbol per square, then coloured by hand, so amateurs could work a picture by counting.','Pattern-chart view draws the same kind of sheet, ruled in tens and numbered.',()=>{setView('chart');open(2207)},'Chart 1/2207'],
  ['Jacquard punched cards','Lyon, 1801','A chain of punched cards, one card per row, decides which warp threads lift for each pass of the shuttle; Babbage later borrowed the idea.','An antplot is driven the same way: each hole or blank, a 1 or 0, decides the next move.',()=>{setMode('custom',false);$('ctext').value='4F279E5E87B785EF0BD30CF349';$('crep').checked=true;$('cfmt').value='hex';run();$('stage-sec').scrollIntoView({behavior:'smooth'})},'Feed it a card'],
  ['Weaving drafts and drawdowns','Hand-loom notation','A drawdown is a grid in which a black square marks warp on top and a white square weft on top, so weaving is binary at heart.','Granite view is a drawdown: black and white squares, nothing in between.',()=>{setPal('granite');setView('px');open(32359)},'Drawdown 1/32359'],
- ['Fair Isle','Shetland, 18th century on','Stranded knitting with only two colours per round, worked in bands of OXO motifs and small “peerie” patterns.','Frieze plates make two-colour bands that repeat like a Fair Isle border.',()=>{setPal('assisi');setView('stitch');open(2783)},'Band 1/2783'],
+ ['Fair Isle','Shetland, 18th century on','Stranded knitting with only two colours per round, worked in bands of OXO motifs and small “peerie” patterns.','Frieze plates make two-colour bands that repeat like a Fair Isle border.',()=>{setPal('assisi');setView('px');open(2783)},'Band 1/2783'],
  ['Kilim','Anatolia, Persia, the Caucasus','Flat, slit-woven rugs whose technique forces angular motifs; many are protective, such as crosses that quarter the evil eye.','The square grid forces antplots into the same stepped geometry.',()=>{setPal('assisi');setView('px');open(69599)},'Kilim 1/69599']];
 for(const [name,when,text,link,act,lab] of TEX){
   const c=document.createElement('article');c.className='card';
@@ -1069,9 +1086,7 @@ function exportSVG(){
   const U=10,m=vmode==='chart'?30:vmode==='weave'?0:10,parts=[];
   const runs=(val)=>{let d='';for(let y=0;y<H;y++){let x=0;while(x<W){if(cells[y*W+x]!==val){x++;continue}let e=x;while(e<W&&cells[y*W+e]===val)e++;d+=`M${m+x*U} ${m+y*U}h${(e-x)*U}v${U}h${-(e-x)*U}z`;x=e}}return d};
   const bg=stageBg();parts.push(`<rect width="${W*U+2*m}" height="${H*U+2*m}" fill="${bg}"/>`);
-  if(vmode==='stitch'){for(const [v,col] of [[2,pal.sa],[1,pal.sb]]){if(!col)continue;let d='';for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(cells[y*W+x]===v){const X=m+x*U,Y=m+y*U;d+=`M${X+2} ${Y+8}L${X+8} ${Y+2}M${X+2} ${Y+2}L${X+8} ${Y+8}`}
-      parts.push(`<path d="${d}" stroke="${col}" stroke-width="2.6" stroke-linecap="round" fill="none"/>`)}}
-  else if(vmode==='chart'){parts.push(`<path d="${runs(1)}" fill="#e9e5da"/>`,`<path d="${runs(2)}" fill="#2b2b2b"/>`);
+  if(vmode==='chart'){parts.push(`<path d="${runs(1)}" fill="#e9e5da"/>`,`<path d="${runs(2)}" fill="#2b2b2b"/>`);
     let thin='',bold='';for(let x=0;x<=W;x++)(x%10?(t=>thin+=t):(t=>bold+=t))(`M${m+x*U} ${m}V${m+H*U}`);for(let y=0;y<=H;y++)(y%10?(t=>thin+=t):(t=>bold+=t))(`M${m} ${m+y*U}H${m+W*U}`);
     parts.push(`<path d="${thin}" stroke="#cfcabd" stroke-width=".6" fill="none"/>`,`<path d="${bold}" stroke="#6c6c6c" stroke-width="1.4" fill="none"/>`);
     for(let x=0;x<=W;x+=10)parts.push(`<text x="${m+x*U}" y="${m-8}" font-size="9" text-anchor="middle" fill="#5b5b5b" font-family="sans-serif">${x}</text>`);
@@ -1124,33 +1139,55 @@ function mate(a,b,R){
 }
 function showKids(){
   $('kids').innerHTML='';
-  kids.forEach((k,i)=>{const d=document.createElement('div');d.className='kid'+(k.kept?' kept':'');
-    const c=document.createElement('canvas');c.width=c.height=180;c.title='Open on the stage';c.onclick=()=>{show({pre:new Uint8Array(0),per:k.bits},k.label);$('stage-sec').scrollIntoView({behavior:'smooth'})};
-    d.append(c);const sp=document.createElement('span');d.append(sp);
+  kids.forEach(k=>{const d=document.createElement('div');d.className='kid'+(k.kept?' kept':'');
+    const ob=document.createElement('button');ob.className='kopen';ob.setAttribute('aria-label','Open '+k.label+' on the stage');
+    const c=document.createElement('canvas');c.width=c.height=180;ob.append(c);ob.onclick=()=>{show({pre:new Uint8Array(0),per:k.bits},k.label);$('stage-sec').scrollIntoView({behavior:'smooth'})};
+    d.append(ob);const sp=document.createElement('span');d.append(sp);
     const kb=document.createElement('div');kb.className='kb';
     const mk=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;kb.append(b);return b};
-    mk(k.kept?'♥ Kept':'♡ Keep',()=>{k.kept=!k.kept;showKids()});mk('→ A',()=>{PAR.A={bits:k.bits,label:k.label};$('pain').value=k.label;drawPlate($('pa'),k.bits)});mk('→ B',()=>{PAR.B={bits:k.bits,label:k.label};$('pbin').value=k.label;drawPlate($('pb'),k.bits)});
+    const kpb=mk(k.kept?'♥ Kept':'♡ Keep',()=>{k.kept=!k.kept;showKids()});kpb.setAttribute('aria-pressed',!!k.kept);
+    mk('→ A',()=>{PAR.A={bits:k.bits,label:k.label};$('pain').value=k.label;drawPlate($('pa'),k.bits)});mk('→ B',()=>{PAR.B={bits:k.bits,label:k.label};$('pbin').value=k.label;drawPlate($('pb'),k.bits)});
     d.append(kb);$('kids').append(d);
-    const p=drawPlate(c,k.bits),an=p.an;sp.textContent=k.label+' · '+fmt(k.bits.length)+' bits · '+(an.kind==='4'?'4-fold':an.kind==='2'?'2-fold':an.kind==='line'?'frieze':'closed')});
-  const kept=kids.filter(k=>k.kept).length;$('bstat').textContent='Generation '+gen+'. '+kept+' kept.'+(kept<2?' Keep two or more to breed from them.':'');
+    const p=drawPlate(c,k.bits),an=p.an;k.w=Math.max(p.W,p.H);
+    sp.textContent=k.label+' · '+fmt(k.bits.length)+' bits · '+(an.kind==='4'?'4-fold':an.kind==='2'?'2-fold':an.kind==='line'?'frieze':'closed')+' · '+k.w+' wide'+(k.target?' (aim '+k.target+')':'')});
+  const kept=kids.filter(k=>k.kept).length;
+  let line='Generation '+gen+'. '+kept+' kept.'+(kept<2?' Keep two or more to breed from them.':'');
+  const fresh=kids.filter(k=>k.gen===gen&&k.target);
+  if(fresh.length){const T=fresh[0].target,m=fresh.map(k=>Math.abs(Math.log2(k.w/T))).sort((a,b)=>a-b),hit=m.filter(v=>v<Math.log2(1.25)).length;
+    line+=' This generation: '+hit+' of '+fresh.length+' within ±25% of '+T+' squares; median miss ×'+(2**m[m.length>>1]).toFixed(2)+'.'}
+  $('bstat').textContent=line;
 }
-function breed(fromKept){
-  const R=rng(Date.now()&0xffffff);gen++;
+const widthOf=bits=>{const p=plan({pre:new Uint8Array(0),per:bits},0);return Math.max(p.W,p.H)};
+let breedJob=0;
+async function breed(fromKept){
+  const id=++breedJob,R=rng(Date.now()&0xffffff);
   let pool=fromKept?kids.filter(k=>k.kept).map(k=>({bits:k.bits,label:k.label})):[PAR.A,PAR.B];
-  if(pool.some(x=>!x)||pool.length<2){$('bstat').textContent=fromKept?'Keep at least two children first.':'Set both parents first.';gen--;return}
-  const keep=fromKept?kids.filter(k=>k.kept):[];
-  const next=[];for(let i=0;i<8;i++){const a=pool[Math.floor(R()*pool.length)];let b=pool[Math.floor(R()*pool.length)];if(pool.length>1)while(b===a)b=pool[Math.floor(R()*pool.length)];
-    next.push({bits:mate(a.bits,b.bits,R),label:'Gen '+gen+' · '+(i+1),kept:false})}
+  if(pool.some(x=>!x)||pool.length<2){$('bstat').textContent=fromKept?'Keep at least two children first.':'Set both parents first.';return}
+  const steer=$('bsteer').checked,T=+$('btw').value,strat=$('bstrat').value;
+  if(steer&&strat!=='draw'&&!model){$('bstat').textContent='The width model is still training on the grid scan; try again in a moment, or choose “Draw all 40”.';return}
+  gen++;const g=gen,keep=fromKept?kids.filter(k=>k.kept):[],next=[],LT=Math.log2(T);
+  for(let i=0;i<8;i++){
+    if(steer){$('bstat').textContent='Breeding child '+(i+1)+' of 8, aiming for '+T+' squares…';await sleep();if(id!==breedJob)return}
+    const a=pool[Math.floor(R()*pool.length)];let b=pool[Math.floor(R()*pool.length)];if(pool.length>1)while(b===a)b=pool[Math.floor(R()*pool.length)];
+    let bits;
+    if(!steer)bits=mate(a.bits,b.bits,R);
+    else{const N=strat==='hyb'?300:40,C=Array.from({length:N},()=>mate(a.bits,b.bits,R));
+      if(strat==='draw')bits=C.map(c=>[Math.abs(Math.log2(widthOf(c))-LT),c]).sort((x,y)=>x[0]-y[0])[0][1];
+      else{const sc=C.map(c=>[Math.abs(model.widthLog(bitFeat(c))-LT),c]).sort((x,y)=>x[0]-y[0]);
+        bits=strat==='model'?sc[0][1]:sc.slice(0,10).map(([,c])=>[Math.abs(Math.log2(widthOf(c))-LT),c]).sort((x,y)=>x[0]-y[0])[0][1]}}
+    next.push({bits,label:'Gen '+g+' · '+(i+1),kept:false,gen:g,target:steer?T:null})}
   kids=[...keep.map(k=>({...k,kept:true})),...next].slice(-16);showKids();
 }
 $('breed').onclick=()=>breed(false);$('evolve').onclick=()=>breed(true);
+$('bsteer').onchange=()=>$('bsteerbox').hidden=!$('bsteer').checked;
+$('btw').oninput=()=>$('btv').textContent=$('btw').value;
 $('bmut').oninput=()=>$('bmv').textContent=(+$('bmut').value).toFixed(1);
 setPar('A',parsePar($('pain').value));setPar('B',parsePar($('pbin').value));
 
 /* ================= start ================= */
 if(store.d0!=null){d0=store.d0;press($('dirs'),[...$('dirs').children].find(x=>+x.dataset.d===d0))}
 $('relief').checked=!!store.relief;
-setPal(store.pal||'granite');vmode=store.vmode||'px';press($('views'),[...$('views').children].find(b=>b.dataset.v===vmode));
+setPal(store.pal||'granite');vmode=['px','chart','weave'].includes(store.vmode)?store.vmode:'px';press($('views'),[...$('views').children].find(b=>b.dataset.v===vmode));
 gridSrcUI();$('wopts').hidden=vmode!=='weave';
 size();
 function route(){const h=location.hash.slice(1);let m;

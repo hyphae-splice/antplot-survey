@@ -22,12 +22,12 @@ The idea comes from Mark Agate, *Antplot: Visualising Long Binary Strings Using 
 ## What you can do
 
 - **Stage:** plot 1/n, any fraction p/q, Langton's ant itself, factorials n!, π and e (up to 300,000 bits), random bits, or your own binary or hex digits. Pan, zoom, pinch, or trace the ant step by step.
-- **Views:** granite pixels, cross-stitch, a numbered pattern chart, or a woven repeat (straight, half-drop, brick, mirror, turned). Five palettes, including Blackwork and Assisi red.
+- **Views:** granite pixels, a numbered pattern chart, or a woven repeat (straight, half-drop, brick, mirror, turned). Five palettes, including Blackwork and Assisi red.
 - **Downloads:** PNG and SVG of the whole plate in the current view.
 - **Flipbook:** step through n automatically, optionally showing only 4-fold loops or one shape family.
 - **Classification grid:** scan a run of 1/n, p/n or k/n and sort the plates on any two of shape, symmetry, size, complexity, uniqueness and learned cluster.
-- **Breeding lab:** cross two plates' repeating bits (splice, shuffle, blocks, XOR, plus mutation), keep favourites, and evolve them over generations. Children can be forced to keep 4-fold symmetry.
-- **Pattern intelligence:** look-alike search, a k-means cluster map, and two classifiers that guess size and shape from the bits alone, all trained in the browser.
+- **Breeding lab:** cross two plates' repeating bits (splice, shuffle, blocks, XOR, plus mutation), keep favourites, and evolve them over generations. Children can be forced to keep 4-fold symmetry, and steered towards a target width by the width model.
+- **Pattern intelligence:** look-alike search, a k-means cluster map, and two models that predict width and shape from the bits alone, scored by five-fold cross-validation, all in the browser.
 - **Symbol atlas:** twelve ancient crosses, knots and wheels, each paired with the antplot family that echoes it.
 - **Stitch and weave:** seven grid-based textile traditions, from blackwork to Jacquard punched cards, each linked to a matching view.
 - **Curator's picks** and every integer labelled in the paper's figures.
@@ -40,13 +40,20 @@ The idea comes from Mark Agate, *Antplot: Visualising Long Binary Strings Using 
 | [How it works](docs/how-it-works.md) | The bit sources, the walk, why reciprocals close into loops, symmetry |
 | [Classification and models](docs/classification-and-ml.md) | Shape families, the five axes, look-alikes, clustering, the bits-only classifiers and their results |
 | [Symbols and textiles](docs/symbols-and-textiles.md) | Research notes behind the atlas and the stitch-and-weave section, with sources |
-| [Development](docs/development.md) | Code layout, running locally, testing, deploying |
+| [Development](docs/development.md) | Code layout, running locally, testing, research scripts, deploying |
 
 ## Findings so far
 
 - Reciprocal antplots fall into three exact kinds, decided by the ant's net turn over one repeat: 90° gives a closed loop with 4-fold symmetry, 180° a loop with 2-fold symmetry, and 0° a frieze that drifts away forever.
 - Among odd n up to 120,000, about 14,000 symmetric loops between 44 and 200 squares wide were found; the curated picks were chosen from these.
-- From the bit string alone, a simple classifier predicts whether a plate will be large or small far better than chance, but it can barely predict its shape family. In an offline test on 864 four-way loops (1/n, n from 1,001 to 20,001), shape-family accuracy was 30% against a 28% baseline. This fits the paper's observation that no obvious link between an integer and its antplot's shape has been found.
+- **The bits predict a plate's width but not its shape.** Tested by cross-validation on 9,716 loops (1/n, n up to 50,000):
+  - A ridge regression on bit-pattern features explains 89% of the variance in log width (typical miss about ±18%), steady from 250 plates up.
+  - Neither a softmax nor a nearest-neighbour classifier beats always guessing the commonest shape family, at any scan size.
+
+  This fits the paper's observation that no obvious link between an integer and its antplot's shape has been found.
+- **The width model can steer evolution.** Letting it shortlist 300 bred candidates and drawing only the best 10 lands within ±25% of a target width 93–100% of the time for widths of 50–200 squares, against 8–27% for unsteered breeding.
+
+Details and tables: [classification-and-ml.md](docs/classification-and-ml.md). The scripts that produced them are in [`research/`](research).
 
 ## Running locally
 
@@ -56,6 +63,13 @@ Open `index.html` in any modern browser, or serve the folder:
 python3 -m http.server 8000
 # then visit http://localhost:8000
 ```
+
+## Licence
+
+- **Code:** the MIT License, in [LICENSE](LICENSE). This covers `index.html` as software and the scripts in `research/`.
+- **Documentation and written content:** Creative Commons Attribution 4.0 International (CC BY 4.0), in [LICENSE-docs](LICENSE-docs). This covers the README, `docs/`, and the written text and symbol drawings inside `index.html`.
+
+You may reuse either with credit. The antplot idea and the integers labelled in the paper's figures belong to Mark Agate's paper and are cited, not relicensed.
 
 ## Credits
 

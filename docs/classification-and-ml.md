@@ -72,26 +72,33 @@ These features are computed from the repeating bit string only, without walking 
 - the range of the running ones-minus-zeros balance ÷ √P
 - whether the net turn is 90° right
 
-They are z-scored. Two softmax (multinomial logistic) regressions are then trained by full-batch gradient descent (300 epochs, step 0.3, L2 penalty 0.001). A fixed random quarter of the plates is held out for scoring.
+The features are z-scored on the training data. Two models use them:
 
-1. **Large or small:** is the plate wider than the scan's median?
-2. **Shape family of 4-fold loops:** families with at least 6 examples.
+1. **Width:** ridge regression (λ = 1, closed form) of `log₂ width`. Its prediction also gives a large-or-small call against the training median.
+2. **Shape family of 4-fold loops:** softmax regression on families with at least 6 examples, trained by full-batch gradient descent (150 epochs, step 0.3, L2 penalty 0.001).
 
-Each is reported against the baseline of always guessing the commonest answer.
+The page scores both by **five-fold cross-validation**: every plate is predicted once by a model trained without it. The **±** figure is the standard deviation across the five folds. Final models are then refitted on the whole scan for the stage readout and the breeding lab.
 
-### Results
+### How reliable are the scores? (scan size study)
 
-| Test | Accuracy | Baseline |
-|------|----------|----------|
-| Large vs small, default scan (1/n, n = 1,001–2,199, 210 plates, 50 held out) | 92% | 62% |
-| Large vs small, offline (864 four-way loops, n = 1,001–20,001) | 86% | 58% |
-| Shape family, offline (same 864) | 30% | 28% |
-| Open centre vs solid, offline | 53% | 55% |
-| Armed vs compact, offline | 58% | 60% |
+Data: 9,716 loops with 4-fold or 2-fold symmetry from 1/n, n = 1,001–50,001. Random subsets of each size were scored by repeated five-fold cross-validation. Values are mean ± spread across repeats. Script: [`research/cv.js`](../research/cv.js).
 
-**Size is written in the bits; shape mostly is not.** Longer, more lopsided strings wander further before closing, which the balance-range and period features capture. Shape seems to depend on how the walk folds back on itself, which these features don't see. That agrees with the paper, which found no obvious way to tell from an integer whether its reciprocal's antplot will be a line or a loop, or how symmetric it will be. (The line-or-loop question is in fact decided exactly by the net turn; see [how-it-works.md](how-it-works.md).)
+| Plates in scan | Width R² | Typical width miss | Large/small accuracy (baseline) | Shape family accuracy (baseline) |
+|---------------:|---------:|-------------------:|--------------------------------:|---------------------------------:|
+| 100 | 0.86 ± 0.04 | ×1.22 | 90% ± 3 (60%) | too few 4-fold loops |
+| 250 | 0.88 ± 0.01 | ×1.19 | 90% ± 1 (56%) | 22% ± 11 (21%) |
+| 500 | 0.89 ± 0.01 | ×1.18 | 91% ± 2 (55%) | 20% ± 3 (25%) |
+| 1,000 | 0.89 ± 0.01 | ×1.19 | 91% ± 1 (53%) | 22% ± 3 (27%) |
+| 2,000 | 0.89 ± 0.00 | ×1.18 | 91% ± 0 (52%) | 25% ± 2 (29%) |
+| 4,000 | 0.89 ± 0.00 | ×1.18 | 91% ± 0 (51%) | 27% ± 1 (28%) |
 
-Results vary with the scan and the random split; larger scans give steadier numbers.
+- **Width is written in the bits.** The model explains about 89% of the variance in log width. Half its guesses land within about 18% of the true width, and the scores are already steady at 250 plates. A bigger scan mostly narrows the spread.
+- **Shape family is not.** At no scan size does the classifier beat always guessing the commonest family; more data only makes that clearer.
+- **It is not just the linear model.** A k-nearest-neighbour classifier on the same features ([`research/knn.js`](../research/knn.js)), trained on the first 75% of the 2,164 four-way loops and tested on the rest, scored 18–23% for k = 1, 15 and 51, against a 31% baseline.
+
+The default scan on the page (1/n, n = 1,001–2,199, 210 plates) covers a narrower range of sizes, so its R² is lower (about 0.73). Its typical miss is the same ×1.18.
+
+This agrees with the paper, which found no obvious way to tell from an integer how its reciprocal's antplot will look. (Whether it is a line or a loop, and its symmetry order, are decided exactly by the net turn; see [how-it-works.md](how-it-works.md). What the loop looks like is not.)
 
 ## Breeding
 
@@ -106,8 +113,31 @@ Children are built from the parents' repeating bits:
 
 Then each bit flips with the mutation probability. The child is capped at 30,001 bits and, with *Keep 4-fold symmetry*, trimmed to an odd length. *Breed from kept* draws random pairs from the kept set, so selection is by your eye: an interactive genetic algorithm.
 
+### Aiming for a width
+
+With **Aim for a width** on, each child is chosen from many candidates:
+
+| Strategy | What it does |
+|----------|--------------|
+| Model shortlists 300, draw the best 10 (default) | Breed 300 candidates, rank them by the width model's prediction (no drawing), draw only the top 10, keep the one whose real width is closest. |
+| Model only | Breed 40, keep the one with the closest *predicted* width. Nothing is drawn. |
+| Draw all 40 | Breed 40, draw every one, keep the closest. No model. |
+
+After each generation the lab reports how many children landed within ±25% of the target, and the median miss.
+
+**Offline test** ([`research/steer.js`](../research/steer.js)): 60 random parent pairs of 4-fold loops for each target, splice with 1% mutation, odd length. Each cell gives the median miss, then the share of children within ±25% of the target.
+
+| Target width | Unsteered | Model only (best of 40) | Draw all 40 | Shortlist 300 → draw 10 |
+|-------------:|----------:|------------------------:|------------:|------------------------:|
+| 25 | ×4.88, 2% | ×1.56, 25% | ×1.44, 40% | ×1.12, **63%** |
+| 50 | ×3.32, 8% | ×1.40, 42% | ×1.09, 72% | ×1.04, **93%** |
+| 100 | ×1.62, 22% | ×1.25, 52% | ×1.02, 100% | ×1.02, **100%** |
+| 200 | ×1.59, 27% | ×1.27, 48% | ×1.02, 90% | ×1.03, **93%** |
+
+The model alone roughly doubles the hit rate over unsteered breeding. Using it as a cheap filter before a small number of exact drawings works best: it draws a quarter as many candidates as *Draw all 40* and hits as often or more. Small targets are the hardest to hit with every strategy.
+
 ## Ideas not yet built
 
-- Breed towards a target size using the size classifier as a fitness function.
+- Steer by shape rather than size, using drawn silhouettes (the bits alone can't do it).
 - Ask Claude to name and describe a plate from its image (the page could use Claude's image capability when shown inside Claude).
 - A shared wall of favourites, so ratings from many people could train a taste model.
