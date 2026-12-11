@@ -1,13 +1,13 @@
 # User guide
 
-The page is one long scroll. The row of links under the title jumps to each section.
+The page is one long scroll. The row of links under the title jumps to each section (opening it if collapsed). Click a section's title to collapse or expand it; *Expand all* and *Collapse all* sit at the end of that row. The *Plate details* and *View and export* boxes beside the stage fold the same way. The page remembers which sections you left open.
 
 ## Stage
 
 The large slate panel shows the current plate. Its label (for example `1/18439`) sits top left.
 
 - **Pan:** drag. **Zoom:** mouse wheel, pinch, or the `+` / `−` buttons. **Fit:** the Fit button or a double-click.
-- The address bar keeps the plate, e.g. `#n-18439` or `#f-22-7`, so a link reopens it.
+- The address bar keeps the plate, e.g. `#n-18439` or `#f-22-7`, so a link reopens it. Section links such as `#grid-sec` open that section without changing the plate.
 
 ### Number sources (tabs)
 

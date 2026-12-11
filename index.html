@@ -24,7 +24,18 @@ button:hover{border-color:var(--mute)}button.pri{background:var(--acc);color:#17
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 input,select,textarea{background:#13202a;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;font-size:16px}
 .scroll{overflow-x:auto}
+details.fold>summary{list-style:none;display:flex;align-items:center;gap:14px;cursor:pointer;border-radius:10px;padding:4px 0}
+details.fold>summary::-webkit-details-marker,details.pfold>summary::-webkit-details-marker{display:none}
+details.fold>summary .chev{flex:none;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;position:relative}
+details.fold>summary .chev::after{content:"";position:absolute;left:12px;top:10px;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .2s}
+details.fold:not([open])>summary .chev::after{transform:rotate(-45deg);left:10px;top:12px}
+details.fold>summary:hover .chev{border-color:var(--mute)}
+details.pfold>summary{list-style:none;cursor:pointer;font-size:13px;color:var(--mute);display:flex;justify-content:space-between;align-items:center;min-height:28px}
+details.pfold>summary::after{content:"−";font-size:18px;line-height:1}details.pfold:not([open])>summary::after{content:"+"}
+details.pfold[open]>summary{margin-bottom:6px}
+.sec:has(details.fold:not([open])){padding-block:14px}
 [hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -37,12 +48,15 @@ header p b{color:var(--ink);font-weight:500}
 nav.scroll{display:flex;gap:6px;padding:0 max(4vw,16px) 14px;scrollbar-width:none}nav.scroll::-webkit-scrollbar{display:none}
 nav a{flex:none;color:var(--mute);text-decoration:none;font-size:14px;padding:6px 10px;border:1px solid var(--line);border-radius:999px}
 nav a:hover{color:var(--ink);border-color:var(--mute)}
+nav .navsp{flex:1 0 8px}
+nav .navb{flex:none;min-height:32px;font-size:14px;padding:0 12px;border-radius:999px;background:none;color:var(--mute)}
+nav .navb:hover{color:var(--ink)}
 </style>
 <header class="band">
   <h1>Antplot</h1>
   <p>Feed a number's binary digits to an ant: a <b>1</b> paints its square black and turns right, a <b>0</b> paints it white and turns left. Reciprocals 1/n repeat forever, so their trails close into crosses, rings and pinwheels like carved stone, or charts you could stitch. After Mark Agate's 2022 paper.</p>
 </header>
-<nav class="scroll" aria-label="Sections"><a href="#stage-sec">Stage</a><a href="#grid-sec">Classification grid</a><a href="#breed-sec">Breeding lab</a><a href="#ml-sec">Pattern intelligence</a><a href="#picks-sec">Curator's picks</a><a href="#atlas-sec">Symbol atlas</a><a href="#textile-sec">Stitch and weave</a><a href="#paper-sec">From the paper</a><a href="#sources-sec">Sources</a></nav>
+<nav class="scroll" aria-label="Sections"><a href="#stage-sec">Stage</a><a href="#grid-sec">Classification grid</a><a href="#breed-sec">Breeding lab</a><a href="#ml-sec">Pattern intelligence</a><a href="#picks-sec">Curator's picks</a><a href="#atlas-sec">Symbol atlas</a><a href="#textile-sec">Stitch and weave</a><a href="#paper-sec">From the paper</a><a href="#sources-sec">Sources</a><span class="navsp"></span><button id="fexp" class="navb">Expand all</button><button id="fcol" class="navb">Collapse all</button></nav>
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px;padding-top:0}
@@ -76,8 +90,9 @@ textarea{width:100%;min-height:84px;padding:8px;font:13px ui-monospace,Menlo,mon
 @media(max-width:940px){.main{grid-template-columns:minmax(0,1fr)}.stage{min-height:62vh}}
 </style>
 <section class="band main" id="stage-sec">
+  <h2 class="vh">Stage</h2>
   <div class="stage" id="stage">
-    <canvas id="cv"></canvas>
+    <canvas id="cv" role="img" aria-label="Antplot"></canvas>
     <div class="tag big" id="tag">1/18439</div>
     <div class="msg" id="msg" hidden></div>
     <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button></div>
@@ -127,14 +142,14 @@ textarea{width:100%;min-height:84px;padding:8px;font:13px ui-monospace,Menlo,mon
       </div>
     </div>
 
-    <div class="box">
+    <details class="box pfold" data-k="p-info" open><summary>Plate details</summary>
       <div class="kind" id="kind">–</div><div class="sub" id="ksub"></div>
       <dl id="info"></dl>
       <div class="bits" id="bits"></div>
-    </div>
+    </details>
 
-    <div class="box">
-      <label class="l" style="margin-top:0">View</label>
+    <details class="box pfold" data-k="p-view" open><summary>View and export</summary>
+      <label class="l" style="margin-top:4px">View</label>
       <div class="tabs" id="views"><button data-v="px" aria-pressed="true">Granite</button><button data-v="chart">Pattern chart</button><button data-v="weave">Weave</button></div>
       <label class="l">Palette</label>
       <div class="tabs" id="pals"></div>
@@ -152,7 +167,7 @@ textarea{width:100%;min-height:84px;padding:8px;font:13px ui-monospace,Menlo,mon
       <div class="row" id="dlrow" hidden><button id="dlpng">Download PNG</button><button id="dlsvg">Download SVG</button></div>
       <p class="hint" id="dlnote">Downloads save the whole plate in the current view (weave: a 3 × 3 block of repeats).</p>
       <div class="row"><button id="like">More like this</button></div>
-    </div>
+    </details>
   </div>
 </section>
 
@@ -190,7 +205,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#1c2c33}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td.num{text-align:start}}
 </style>
 <section class="band sec" id="grid-sec">
-  <h2>Classification grid</h2>
+  <details class="fold" data-k="grid-sec" open><summary><h2>Classification grid</h2><span class="chev" aria-hidden="true"></span></summary>
   <p class="lede">Scan a run of odd n, read each plate's silhouette, then sort the haul on any two of five axes. Click a cell, row or column heading to list its plates below; click a plate to open it on the stage.</p>
   <div class="ctl">
     <label>Fractions<select id="gsrc"><option value="recip">1/n, reciprocals</option><option value="p">p/n, fixed numerator</option><option value="k">k/n, one denominator</option></select></label>
@@ -218,6 +233,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#1c2c33}
       <dt>Complexity</dt><dd>Bits in the repeating motif (log₂ of the period) × outline intricacy (edge squares against a circle of the same area).</dd>
       <dt>Uniqueness</dt><dd>Distance to its three nearest look-alikes in this scan, on a rotation- and mirror-free shape signature; shown as a percentile of the scan.</dd>
     </dl></details>
+  </details>
 </section>
 
 <style>
@@ -247,7 +263,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#1c2c33}
 @media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lab>.par:last-child{grid-column:1/-1}}
 </style>
 <section class="band sec" id="breed-sec">
-  <h2>Breeding lab</h2>
+  <details class="fold" data-k="breed-sec" open><summary><h2>Breeding lab</h2><span class="chev" aria-hidden="true"></span></summary>
   <p class="lede">Mix the repeating bits of two plates to make children, keep the ones you like, and breed the keepers into the next generation. With symmetry kept, every child has an odd number of bits, which guarantees the 90° turn that closes a 4-fold loop.</p>
   <div class="lab">
     <div class="par"><b>Parent A</b><canvas id="pa" width="200" height="200"></canvas><input id="pain" value="1/18439" aria-label="Parent A fraction"><div class="row"><button id="pause">Use stage plate</button></div></div>
@@ -265,6 +281,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#1c2c33}
       <p class="hint" id="bstat">Generation 0. Keep two or more children to breed from them.</p></div>
   </div>
   <div class="kids" id="kids"></div>
+  </details>
 </section>
 
 <style>
@@ -282,7 +299,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#1c2c33}
 .big2{font:600 40px "Cormorant Garamond",Georgia,serif;color:var(--acc);line-height:1}
 </style>
 <section class="band sec" id="ml-sec">
-  <h2>Pattern intelligence</h2>
+  <details class="fold" data-k="ml-sec" open><summary><h2>Pattern intelligence</h2><span class="chev" aria-hidden="true"></span></summary>
   <p class="lede">Three small models that learn from the current grid scan, entirely in your browser. A bigger scan teaches them more.</p>
   <div class="ml">
     <div class="mlp"><h3>More like this</h3><p>Finds the plates in the scan whose silhouette signature sits closest to the stage plate, ignoring rotation and mirroring.</p>
@@ -293,12 +310,14 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#1c2c33}
     <div class="mlp"><h3>Reading the bits without drawing</h3><p>Two models that never see the drawing: they read only the bit string (pattern counts, runs, balance, autocorrelation). A ridge regression predicts the plate’s width; a softmax classifier guesses its shape family. Both are scored by five-fold cross-validation on the scan, so every plate is tested once by a model that never saw it; the ± figure is the spread between folds. The width model also steers the breeding lab.</p>
       <div class="row"><button id="train">Retrain</button></div><div id="predout" class="hint">Waiting for the grid scan…</div></div>
   </div>
+  </details>
 </section>
 
 <section class="band sec" id="picks-sec">
-  <h2>Curator's picks</h2>
+  <details class="fold" data-k="picks-sec" open><summary><h2>Curator's picks</h2><span class="chev" aria-hidden="true"></span></summary>
   <p class="lede">Chosen by eye from about 14,000 symmetric loops found among odd n up to 120,000: plates with crisp outlines, clear symmetry and a strong silhouette.</p>
   <div class="thumbs" id="picks"></div>
+  </details>
 </section>
 
 <style>
@@ -314,9 +333,10 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#1c2c33}
 .card .acts button{min-height:36px;font-size:14px}
 </style>
 <section class="band sec" id="atlas-sec">
-  <h2>Symbol atlas</h2>
+  <details class="fold" data-k="atlas-sec" open><summary><h2>Symbol atlas</h2><span class="chev" aria-hidden="true"></span></summary>
   <p class="lede">Crosses, knots and wheels from the world's carved stone, cloth and coins, each paired with the antplot family that echoes it. A square grid allows only 4-fold or 2-fold turning symmetry, so 3-fold signs such as the triskele cannot appear, and an eight-pointed star can only be approached, never matched exactly.</p>
   <div class="atlas" id="atlas"></div>
+  </details>
 </section>
 
 <style>
@@ -324,15 +344,17 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#1c2c33}
 .tex .card h3{font-size:24px}
 </style>
 <section class="band sec" id="textile-sec">
-  <h2>Stitch and weave</h2>
+  <details class="fold" data-k="textile-sec" open><summary><h2>Stitch and weave</h2><span class="chev" aria-hidden="true"></span></summary>
   <p class="lede">An antplot is already a counted-thread chart: one square, one stitch, two threads. These grid traditions show how close the link is; each button sets the stage to match.</p>
   <div class="tex" id="tex"></div>
+  </details>
 </section>
 
 <section class="band sec" id="paper-sec">
-  <h2>From the paper</h2>
+  <details class="fold" data-k="paper-sec" open><summary><h2>From the paper</h2><span class="chev" aria-hidden="true"></span></summary>
   <p class="lede">The integers Agate labels in his figures. Click a plate to open it on the stage.</p>
   <div id="gallery"></div>
+  </details>
 </section>
 
 <style>
@@ -341,7 +363,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#1c2c33}
 #sources-sec li{break-inside:avoid;margin-bottom:4px}
 </style>
 <section class="band sec" id="sources-sec">
-  <h2>Sources</h2>
+  <details class="fold" data-k="sources-sec"><summary><h2>Sources</h2><span class="chev" aria-hidden="true"></span></summary>
   <ul>
     <li><a href="https://github.com/DoctorMark/Antplot/">M. Agate, Antplot source code (2022)</a></li>
     <li><a href="https://en.wikipedia.org/wiki/Langton%27s_ant">Langton's ant</a></li>
@@ -363,6 +385,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:#1c2c33}
     <li><a href="https://en.wikipedia.org/wiki/Fair_Isle_(technique)">Fair Isle</a> · <a href="https://en.wikipedia.org/wiki/Kilim_motifs">Kilim motifs</a></li>
   </ul>
   <p class="hint">Code under the MIT License; text and symbol drawings under CC BY 4.0. Source and docs: <a href="https://github.com/hyphae-splice/antplot-survey" style="color:var(--mute)">github.com/hyphae-splice/antplot-survey</a>.</p>
+  </details>
 </section>
 
 <script>
@@ -618,7 +641,7 @@ function show(src,label,meta){
     const mp=an.kind==='line'?plan(src,d0,2):p,mc=an.kind==='line'?paint(mp):p.cells;
     curShape=shape(mp,mc);fam=family(an,curShape);
   }
-  $('kind').textContent=FAM[fam]||'–';$('ksub').textContent=FAMNOTE[fam]||'';
+  $('kind').textContent=FAM[fam]||'–';cv.setAttribute('aria-label','Antplot of '+$('tag').textContent+(fam?', '+(FAM[fam]||'').toLowerCase():'')+', '+p.W+' by '+p.H+' squares');$('ksub').textContent=FAMNOTE[fam]||'';
   const rows=[];
   if(an.P){rows.push(['Symmetry',curShape?SYM[symCat(an,curShape)]:'—'],['Period',fmt(an.P)+' bits'],['Turn per repeat',['0°','90° right','180°','90° left'][an.h]+(an.kind==='line'?', drift '+an.dx+', '+an.dy:'')]);
     if(curShape){rows.push(['Mirror match',Math.round(curShape.mirror*100)+'%'],['Complexity',complexity(an,curShape).toFixed(1)]);
@@ -847,7 +870,7 @@ $('gbuild').onclick=()=>build(true);$('gmore').onclick=()=>build(false);
 $('gy').onchange=$('gx').onchange=()=>{sel={r:null,c:null};drawGrid();drawTable()};
 $('gsort').onchange=()=>{sortKey=$('gsort').value;drawTable()};
 function findFamily(f){$('gy').value='shape';if($('gx').value==='shape')$('gx').value='cx';sel={r:f,c:null};
-  $('grid-sec').scrollIntoView({behavior:'smooth'});if(cat.length){drawGrid();drawTable()}else build(true).then(()=>{sel={r:f,c:null};drawGrid();drawTable()})}
+  goto('grid-sec');if(cat.length){drawGrid();drawTable()}else build(true).then(()=>{sel={r:f,c:null};drawGrid();drawTable()})}
 
 /* ================= pattern intelligence ================= */
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -861,7 +884,7 @@ function lookalikes(){
   for(const {r,d} of list){const b=document.createElement('button');b.className='th';b.append(cloneCanvas(r.thumb));
     const s=document.createElement('span');s.textContent=r.key;const em=document.createElement('em');em.textContent=FAM[r.fam]+' · distance '+d.toFixed(2);b.append(s,em);b.onclick=()=>tapRec(r);$('likes').append(b)}
 }
-$('like').onclick=()=>{lookalikes();$('ml-sec').scrollIntoView({behavior:'smooth'})};$('like2').onclick=lookalikes;
+$('like').onclick=()=>{lookalikes();goto('ml-sec')};$('like2').onclick=lookalikes;
 /* 4 · clusters and map */
 function cluster(){
   if(cat.length<12){CL=[];return}
@@ -894,7 +917,7 @@ function cluster(){
   fillAxes();drawLegend();drawMap();
 }
 function drawLegend(){$('legend').innerHTML='';CL.forEach((c,k)=>{if(!c.n)return;const b=document.createElement('button');b.innerHTML='<i></i>';b.firstChild.style.background=c.col;b.append(c.name+' · '+c.n);
-  b.onclick=()=>{$('gy').value='clu';if($('gx').value==='clu')$('gx').value='cx';sel={r:k,c:null};drawGrid();drawTable();$('grid-sec').scrollIntoView({behavior:'smooth'})};$('legend').append(b)})}
+  b.onclick=()=>{$('gy').value='clu';if($('gx').value==='clu')$('gx').value='cx';sel={r:k,c:null};drawGrid();drawTable();goto('grid-sec')};$('legend').append(b)})}
 let mapHit=[],mapHover=null;
 function drawMap(){
   const c=$('map'),box=$('mapbox'),k=devicePixelRatio||1,w=box.clientWidth,h=box.clientHeight;c.width=w*k;c.height=h*k;
@@ -1184,17 +1207,29 @@ $('btw').oninput=()=>$('btv').textContent=$('btw').value;
 $('bmut').oninput=()=>$('bmv').textContent=(+$('bmut').value).toFixed(1);
 setPar('A',parsePar($('pain').value));setPar('B',parsePar($('pbin').value));
 
+
+/* ================= collapsible sections ================= */
+let foldState={};try{foldState=JSON.parse(localStorage.getItem('antplot-folds')||'{}')}catch(e){}
+const folds=[...document.querySelectorAll('details.fold,details.pfold')];
+for(const d of folds){const k=d.dataset.k;if(k in foldState)d.open=foldState[k];
+  d.addEventListener('toggle',()=>{foldState[k]=d.open;try{localStorage.setItem('antplot-folds',JSON.stringify(foldState))}catch(e){}
+    if(d.open&&d.querySelector('#mapbox'))drawMap();if(d.open&&d.querySelector('#mx')&&cat.length)drawGrid()})}
+function goto(id){const sec=$(id);if(!sec)return;const d=sec.querySelector('details.fold');if(d&&!d.open)d.open=true;sec.scrollIntoView({behavior:'smooth',block:'start'})}
+for(const a of document.querySelectorAll('nav a[href^="#"]'))a.addEventListener('click',e=>{e.preventDefault();goto(a.getAttribute('href').slice(1))});
+function setAll(open){for(const d of document.querySelectorAll('details.fold'))d.open=open}
+$('fexp').onclick=()=>setAll(true);$('fcol').onclick=()=>setAll(false);
 /* ================= start ================= */
 if(store.d0!=null){d0=store.d0;press($('dirs'),[...$('dirs').children].find(x=>+x.dataset.d===d0))}
 $('relief').checked=!!store.relief;
 setPal(store.pal||'granite');vmode=['px','chart','weave'].includes(store.vmode)?store.vmode:'px';press($('views'),[...$('views').children].find(b=>b.dataset.v===vmode));
 gridSrcUI();$('wopts').hidden=vmode!=='weave';
 size();
-function route(){const h=location.hash.slice(1);let m;
+function route(first){const h=location.hash.slice(1);let m;
   if((m=/^n-(\d+)$/.exec(h)))return recip(+m[1]);
   if((m=/^f-(\d+)-(\d+)$/.exec(h))){setMode('frac',false);$('fp').value=m[1];$('fq').value=m[2];return run()}
-  recip(18439)}
-route();addEventListener('hashchange',route);
+  if($(h)&&$(h).querySelector('details.fold'))goto(h);
+  if(first)recip(18439)}
+route(true);addEventListener('hashchange',()=>route(false));
 build(true);
 }
 </script>

@@ -41,11 +41,13 @@ The idea comes from Mark Agate, *Antplot: Visualising Long Binary Strings Using 
 | [Classification and models](docs/classification-and-ml.md) | Shape families, the five axes, look-alikes, clustering, the bits-only classifiers and their results |
 | [Symbols and textiles](docs/symbols-and-textiles.md) | Research notes behind the atlas and the stitch-and-weave section, with sources |
 | [Development](docs/development.md) | Code layout, running locally, testing, research scripts, deploying |
+| [Review and roadmap](docs/roadmap.md) | Current review findings and the plan for what to build next |
 
 ## Findings so far
 
 - Reciprocal antplots fall into three exact kinds, decided by the ant's net turn over one repeat: 90° gives a closed loop with 4-fold symmetry, 180° a loop with 2-fold symmetry, and 0° a frieze that drifts away forever.
 - Among odd n up to 120,000, about 14,000 symmetric loops between 44 and 200 squares wide were found; the curated picks were chosen from these.
+- **For primes, the share of 4-fold loops is known exactly.** 1/p gives a 4-fold loop exactly when the order of 2 mod p is odd. Hasse proved that holds for 7/24 of primes; a check over the 216,815 odd primes below 3 million gives 29.19%, against 29.17%.
 - **The bits predict a plate's width but not its shape.** Tested by cross-validation on 9,716 loops (1/n, n up to 50,000):
   - A ridge regression on bit-pattern features explains 89% of the variance in log width (typical miss about ±18%), steady from 250 plates up.
   - Neither a softmax nor a nearest-neighbour classifier beats always guessing the commonest shape family, at any scan size.

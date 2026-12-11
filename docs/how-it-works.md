@@ -54,6 +54,16 @@ After the closing repeat, every further repeat retraces the same squares with th
 
 Since `2k` is even, **h is odd exactly when P is odd**. The breeding lab uses this: trimming a child to an odd number of bits guarantees a 4-fold loop.
 
+### Which denominators give loops?
+
+So the kind of plate is decided by the period's parity and the net turn, without drawing anything:
+
+- **P odd:** 4-fold loop.
+- **P even, h = 2:** 2-fold loop.
+- **P even, h = 0:** a frieze, unless the displacement is zero.
+
+For a prime p, the period is the order of 2 mod p. Hasse proved in 1966 that this order is odd for a density of **7/24** of primes, so about 29% of prime denominators give 4-fold loops. A numerical check found 29.19% for the 216,815 odd primes below 3 million. Across all odd n below 200,000 the shares are 57.8% friezes, 33.7% 2-fold loops, 8.3% 4-fold loops and 0.1% closed after one repeat. See [roadmap.md](roadmap.md) and [`research/hasse.js`](../research/hasse.js).
+
 This is the "stonemason's template" in the paper: the repeat is a template, and the 90° net turn places it once in each quadrant.
 
 ## 4. Views

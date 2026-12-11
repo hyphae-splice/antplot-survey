@@ -19,6 +19,7 @@ The script is wrapped in one block and arranged in sections, marked by `/* =====
 | downloads | `exportPNG`, `exportSVG`, `saveFile` |
 | flipbook, breeding lab | `flip`, `mate`, `breed` (with width steering), `showKids` |
 | atlas, textiles, galleries | data arrays (`ATLAS`, `TEX`, `PICKS`, `GROUPS`) |
+| collapsible sections | `goto`, `setAll`; fold state saved under `antplot-folds` in local storage |
 
 A **source** is `{pre: Uint8Array, per: Uint8Array | null}`: leading bits, then an optional repeating part. A **plan** adds the analysis, step count, bounding box and offsets. Painted **cells** use `0` = unvisited, `1` = white (bit 0), `2` = black (bit 1).
 
