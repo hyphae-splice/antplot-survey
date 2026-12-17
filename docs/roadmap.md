@@ -8,7 +8,7 @@ The site is split into modules (`js/engine.js`, `js/content.js`, `js/app.js` and
 
 - **Unit tests:** 13 engine tests pass (`node --test tests/engine.test.js`).
 - **Browser smoke test:** 23 checks pass in headless Chromium (`python tests/smoke.py`). They include real PNG and SVG downloads in all three views, the survey CSV, share links, both themes and the phone layout.
-- **CI:** GitHub Actions runs both on every pull request and every push to `main`.
+- **CI:** GitHub Actions runs both on every pull request and every push to `main`; the first run, on pull request #2, passed.
 
 ## Done since the last review
 
@@ -31,7 +31,6 @@ The site is split into modules (`js/engine.js`, `js/content.js`, `js/app.js` and
 |------|---------|--------|
 | Labels | The labelling tool exists, but no labels have been collected yet, so the rules are still unmeasured | Medium |
 | Downloads | Not yet checked by hand on the live site in a desktop browser, or inside Claude's artifact viewer (where saving goes through the viewer's confirmation) | Low |
-| CI | The workflow's first run on GitHub is still to be confirmed | Low |
 | Scale | Uniqueness and clustering compare every plate with every other; a scan of 4,000 numbers with *Loops only* off can pause the page for about a second | Low |
 | Shape steering | Gains are modest (0.03–0.13 in six generations), and it ends about level with the best existing plate | Low |
 
@@ -68,7 +67,7 @@ This answers part of the paper's open question of whether you can tell from the 
 ### Next
 
 1. **Collect labels:** label 200–300 plates, download the CSV, and commit it to `data/`. Then report how often the rules agree, re-tune the thresholds (or fit a small classifier on the rule measurements), and check it on held-out labels.
-2. **Confirm the first CI run** on GitHub, and check downloads by hand in a desktop browser on the live site.
+2. **Check downloads by hand** in a desktop browser on the live site, and inside Claude's artifact viewer.
 3. **Worker for uniqueness and clustering,** so big grid scans never pause the page.
 
 ### Then
