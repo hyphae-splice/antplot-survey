@@ -136,8 +136,42 @@ After each generation the lab reports how many children landed within ±25% of t
 
 The model alone roughly doubles the hit rate over unsteered breeding. Using it as a cheap filter before a small number of exact drawings works best: it draws a quarter as many candidates as *Draw all 40* and hits as often or more. Small targets are the hardest to hit with every strategy.
 
+### Aiming for a shape
+
+With **Aim: a shape**, the target is an atlas glyph or the stage plate. Both are turned into 32 × 32 silhouettes:
+
+- **Glyphs:** rasterised in the browser, cropped to their own box, and thresholded low enough to keep thin strokes.
+- **Plates:** the share of visited squares in each cell of a square box around the centre.
+
+The score (`shapeScore`) blurs both silhouettes with a 3 × 3 box, then takes Σmin ÷ Σmax of the two grids. It uses the best of the 8 rotations and reflections, so orientation and size don't matter. Each child is the best-scoring of 40 bred candidates. *Evolve 10 generations* keeps the four best each time.
+
+**Offline test** ([`research/shape-steer.js`](../research/shape-steer.js)): parents 1/18439 and 1/4943, 6 generations of 8 children, 24 candidates each, 3 seeds. Each cell gives the best match in the first generation, then after six generations.
+
+| Target | Plain score | Blurred score (used on the page) | Best existing 1/n plate (blurred), n ≤ 12,000 |
+|--------|------------:|---------------------------------:|-----------------------------------------------:|
+| Ringed cross | 0.44 → 0.52 | 0.55 → 0.60 | 0.58 (1/1031) |
+| Chakana | 0.58 → 0.77 | 0.68 → 0.81 | 0.84 (1/5047) |
+| Cross pattée | 0.54 → 0.71 | 0.64 → 0.71 | 0.68 (1/4079) |
+| Brigid's cross | 0.48 → 0.55 | 0.61 → 0.64 | 0.66 (1/4271) |
+| Sun cross | 0.36 → 0.44 | 0.59 → 0.62 | 0.58 (1/4007) |
+
+- **Selection works, but slowly.** Six generations lift the match by 0.03–0.13 on the blurred score.
+- **The result is about level with the best of 545 existing plates.** So the lab also offers *Closest plate in the scan → A*, to start from that plate.
+- **The blurred score is kinder to thin-line glyphs** (the ring of the Celtic cross, the circle of the sun cross), which plates, being solid, can't reproduce exactly.
+- **Randomising the crossover type and mutation rate** made no reliable difference, so the page keeps the controls you set.
+
+## Ground truth: labelling by eye
+
+The shape families come from hand-tuned rules, so the page lets you label plates yourself and measures the rules against you.
+
+- Plates come from the current scan in a fixed random order; friezes and seeds are skipped.
+- The rules' answer is hidden until you choose. A skip is recorded but left out of the agreement figure.
+- Labels are kept in the browser's local storage under `antplot-labels`, and download as CSV with these columns: `fraction`, `your_label`, `rule_label`, `width`, `mirror`, `depth`, `centre_hole` and `holes`.
+
+The measurements are the ones the rules decide on (see *Shape families* above), so a set of labels is enough to re-tune the thresholds, or to fit a classifier on them.
+
 ## Ideas not yet built
 
-- Steer by shape rather than size, using drawn silhouettes (the bits alone can't do it).
+- Re-tune or learn the shape rules from collected labels, and report agreement with held-out labels.
 - Ask Claude to name and describe a plate from its image (the page could use Claude's image capability when shown inside Claude).
 - A shared wall of favourites, so ratings from many people could train a taste model.

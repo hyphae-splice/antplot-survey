@@ -1,5 +1,5 @@
 // share of primes p whose antplot of 1/p is a 4-fold loop (period = ord_p(2) odd) vs Hasse's 7/24
-const E=require('./engine.js');
+import * as E from '../js/engine.js';
 const N=3e6,sieve=new Uint8Array(N+1);const primes=[];for(let i=2;i<=N;i++){if(!sieve[i]){primes.push(i);for(let j=i*i;j<=N;j+=i)sieve[j]=1}}
 const mulmod=(a,b,m)=>{const ah=Math.floor(a/65536),al=a%65536;return ((ah*b%m)*65536+al*b)%m};
 const powmod=(b,e,m)=>{let r=1;b%=m;while(e>0){if(e&1)r=mulmod(r,b,m);b=mulmod(b,b,m);e=Math.floor(e/2)}return r};
