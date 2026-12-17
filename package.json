@@ -1,0 +1,12 @@
+{
+  "name": "antplot-survey",
+  "private": true,
+  "type": "module",
+  "description": "Interactive explorer and survey of antplots: binary digits walked by a Langton-style ant",
+  "scripts": {
+    "test": "node --test tests/engine.test.js",
+    "smoke": "node tests/smoke.mjs",
+    "serve": "node tests/serve.mjs"
+  },
+  "license": "MIT"
+}

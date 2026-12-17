@@ -2,12 +2,14 @@
 
 The page is one long scroll. The row of links under the title jumps to each section (opening it if collapsed). Click a section's title to collapse or expand it; *Expand all* and *Collapse all* sit at the end of that row. The *Plate details* and *View and export* boxes beside the stage fold the same way. The page remembers which sections you left open.
 
+Explanations sit behind small ⓘ buttons beside headings and labels: hover or focus one to read it, or tap it on a phone. Each atlas and textile card shows its description when you hover over it or tab to it. The page follows your system's light or dark setting.
+
 ## Stage
 
 The large slate panel shows the current plate. Its label (for example `1/18439`) sits top left.
 
 - **Pan:** drag. **Zoom:** mouse wheel, pinch, or the `+` / `−` buttons. **Fit:** the Fit button or a double-click.
-- The address bar keeps the plate, e.g. `#n-18439` or `#f-22-7`, so a link reopens it. Section links such as `#grid-sec` open that section without changing the plate.
+- The address bar keeps the plate and its settings, e.g. `#n4943-vweave-pgilded`, so a link reopens it exactly. Section links such as `#grid-sec` open that section without changing the plate.
 
 ### Number sources (tabs)
 
@@ -46,6 +48,7 @@ Under the sources, the panel names the plate's **shape family** and lists:
 - **Carved relief:** adds a drop shadow in the Granite view.
 - **Trace the ant:** animates the walk at three speeds.
 - **Copy image** copies the visible stage. **Download PNG / SVG** save the whole plate in the current view (for Weave, a 3 × 3 block of repeats).
+- **Copy link** copies a link to this plate with its view, palette, start direction and weave settings. A bred child or your own repeating bits travel in the link as hex. Langton's ant, factorials, π, e and random bits have no repeat, so they can't be linked. If the browser won't copy, the link appears in a box to copy by hand.
 - **More like this** lists the closest look-alikes from the grid scan (see Pattern intelligence).
 
 ## Classification grid
@@ -60,7 +63,18 @@ Under the sources, the panel names the plate's **shape family** and lists:
 5. Click a cell, row heading or column heading to list its plates below, sortable by uniqueness, complexity, size, symmetry or denominator.
 6. **Tapping a plate:** *Opens it* on the stage, or *Weaves it* (opens it in the Weave view). In weave mode, tapping a thumbnail inside a grid cell weaves that plate directly.
 
+On a phone the grid stacks: each row becomes a heading with its cells in two columns, and empty cells are hidden.
+
 How each axis is measured is in [classification-and-ml.md](classification-and-ml.md).
+
+### Label plates by eye
+
+Open **Label plates by eye** under the grid.
+
+- A plate from the scan appears; choose its family with the buttons or the number keys 1–8. *Not sure* skips it, and *Undo* steps back.
+- The rules' answer appears only after you choose, so it can't sway you.
+- The panel reports how often the rules agree with you and your most common disagreements.
+- Labels stay in your browser. *Download labels CSV* saves them, with the measurements behind each rule decision. *Clear my labels* (press twice) starts again.
 
 ## Breeding lab
 
@@ -74,7 +88,13 @@ How each axis is measured is in [classification-and-ml.md](classification-and-ml
 - **Keep 4-fold symmetry:** trims each child to an odd number of bits, which guarantees a 90° net turn and so a closed 4-fold loop.
 - **Breed 8 children** from A and B. On each child: click the picture to open it on the stage, **Keep** it, or send it to **→ A** / **→ B**.
 - **Breed from kept** makes the next generation from random pairs of kept children, which stay in the list.
-- **Aim for a width:** set a target width (15–250 squares) and a strategy. The default lets the width model shortlist 300 candidates per child and draws only the best 10. Each child's label shows its real width and the target. The status line reports how many landed within ±25%.
+- **Aim:**
+  - *A width*: set a target width (15–250 squares) and a strategy. The default lets the width model shortlist 300 candidates per child and draws only the best 10. Each child's label shows its real width and the target, and the status line reports how many landed within ±25%.
+  - *A shape*: choose an atlas symbol, or *The stage plate*, as the target; a small preview shows its silhouette. Each child is the best of 40 candidates by silhouette match, ignoring rotation, reflection and size, and its label shows the match out of 100.
+    - *Closest plate in the scan → A* searches the grid scan for the best existing match and makes it Parent A.
+    - *Evolve 10 generations* keeps the four best children each generation and reports the best match per generation. Press it again to stop.
+- **Link** on a child copies a link that reopens it.
+- Each atlas card's **Breed towards this** button sets the target and jumps here.
 
 ## Pattern intelligence
 
@@ -84,8 +104,17 @@ All three panels learn from the current grid scan, so build or extend the grid f
 - **Pattern map:** every plate placed by similarity and framed in its cluster's colour. Hover to preview, click to open. Choose 5–12 clusters and *Recluster*. Click a legend chip to list that cluster in the grid.
 - **Reading the bits without drawing:** five-fold cross-validated scores for the width model (R², typical miss, large-or-small accuracy) and the shape-family classifier, each against a baseline, with the spread between folds. *Retrain* re-runs it.
 
+## Lines and loops
+
+The scans run in a background thread and start the first time you open this section.
+
+- **All odd denominators:** classifies every odd n up to 50,000, 100,000 or 250,000 as a 4-fold loop, a 2-fold loop, a frieze, or a loop closed after one repeat. The figures give the overall shares; the bars show the mix across 20 ranges of n. *Download CSV* saves every n with its period, number of ones, net turn and kind.
+- **Prime denominators:** counts the primes below 1 million or 10 million whose 1/p is a 4-fold loop. The line shows the running share against Hasse's 7/24 (dashed).
+
 ## Symbol atlas, Stitch and weave, galleries
 
-- **Atlas cards:** example plates and a *Find …* button that opens the grid filtered to the matching family.
-- **Stitch-and-weave cards:** each button sets up the stage to match that tradition.
+- **Atlas cards:** example plates, a *Find …* button that opens the grid filtered to the matching family, and *Breed towards this*. Hover over a card, or tab to it, for its description.
+- **Stitch-and-weave cards:** each button sets up the stage to match that tradition. Hover for the description.
+
+The research sources for the atlas and textiles are listed in [symbols-and-textiles.md](symbols-and-textiles.md) rather than on the page.
 - **Curator's picks** and **From the paper:** click any plate to open it.
