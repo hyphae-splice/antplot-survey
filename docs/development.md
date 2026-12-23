@@ -11,6 +11,7 @@ The site has no build step and no libraries. Its only external requests are two 
 | `js/content.js` | Atlas glyphs and entries, curator's picks, the paper's figure integers |
 | `js/app.js` | The interface (imports the two modules above) |
 | `js/survey-worker.js` | A module Web Worker that runs the *Lines and loops* scans off the main thread |
+| `js/grid-worker.js` | A module Web Worker for the grid's all-pairs work: uniqueness, k-means and the map axes. The page falls back to running them itself if it can't start |
 | `tests/engine.test.js` | Unit tests for the engine (`node --test`) |
 | `tests/smoke.py` | Browser smoke test in headless Chromium (Playwright) |
 | `research/` | Node scripts behind the findings; they import `js/engine.js` |
@@ -81,6 +82,8 @@ The unit tests check that:
 - primes are 4-fold exactly when the order of 2 is odd, and are never 2-fold
 - the prime share is near 7/24
 - four plates match fixed sizes and cell hashes, and the paper's figure integers keep their families
+- the twist score reads an upright or tilted cross as mirror-true and a pinwheel as twisted
+- fast uniqueness matches a brute-force version, and k-means is deterministic
 - the Langton check, digit parsing, share-link round trips, symmetry-keeping breeding, and rotation- and mirror-free shape matching all hold
 
 The smoke test covers:

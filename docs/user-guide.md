@@ -33,7 +33,7 @@ In 1/n mode:
 
 Under the sources, the panel names the plate's **shape family** and lists:
 
-- symmetry, period (bits in the repeat), turn per repeat, mirror match, complexity
+- symmetry, period (bits in the repeat), turn per repeat, twist (0 is mirror-true; above 0.22 counts as twisted), complexity
 - uniqueness (if the plate is in the current grid scan)
 - **Guess from bits alone:** the width predicted before drawing, next to the real width, and the shape-family guess (✓ / ✗, marked unreliable because that model does no better than chance)
 - extent, stitch counts (dark and light), and finished size on 14-count Aida cloth

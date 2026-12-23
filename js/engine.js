@@ -85,10 +85,20 @@ function shape(p,px){
   const R=Math.max(1,S/2),rings=new Float32Array(8);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(px[y*W+x])rings[Math.min(7,Math.floor(Math.hypot(x-cx,y-cy)/R*8))]++;
   const harm=[];for(let k=1;k<=8;k++){let re=0,im=0;for(let i=0;i<B;i++){const a=2*Math.PI*k*i/B;re+=ms[i]*Math.cos(a);im+=ms[i]*Math.sin(a)}harm.push(Math.hypot(re,im)/(area||1))}
-  return {area,fill:area/N,hole:core/N,holes:holes/N,depth,massDepth,mirror,size:S,
+  const twist=1-polarMirror(W,H,px);
+  return {area,fill:area/N,hole:core/N,holes:holes/N,depth,massDepth,mirror,twist,size:S,
     intricacy:edge/(2*Math.sqrt(Math.PI*area)||1),
     desc:[...Array.from(rings,v=>v/(area||1)),...harm,area/N,holes/N,core/N,depth,massDepth,mirror]};
 }
+/* Twist: 1 minus the best mirror match about ANY axis through the centre, read on a polar grid
+   (6 rings × 144 angles, each ring normalised so thin outer arms count as much as the core).
+   The grid mirror above only tests four fixed axes, so a cross tilted off them looks twisted and
+   a slightly twisted pinwheel can still match one of them. 0 = mirror-true; pinwheels run higher. */
+function polarMirror(W,H,px){const RB=6,AB=144,cx=(W-1)/2,cy=(H-1)/2,R=Math.max(1,Math.max(W,H)/2),M=Array.from({length:RB},()=>new Float64Array(AB));
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(px[y*W+x]){const a=(Math.atan2(y-cy,x-cx)+Math.PI)/(2*Math.PI)*AB,rb=Math.min(RB-1,Math.floor(Math.hypot(x-cx,y-cy)/R*RB)),a0=Math.floor(a)%AB,f=a-Math.floor(a);M[rb][a0]+=1-f;M[rb][(a0+1)%AB]+=f}
+  for(const m of M){const c=Float64Array.from(m);let t=0;for(let i=0;i<AB;i++){m[i]=(c[(i+AB-1)%AB]+2*c[i]+c[(i+1)%AB])/4;t+=m[i]}if(t)for(let i=0;i<AB;i++)m[i]/=t}
+  let best=0;for(let t=0;t<AB;t++){let d=0,s=0;for(const m of M)for(let i=0;i<AB;i++){const j=((t-i)%AB+AB)%AB;d+=Math.abs(m[i]-m[j]);s+=m[i]+m[j]}const v=s?1-d/s:1;if(v>best)best=v}
+  return best}
 const FAM={cross:'Cross',ringcross:'Ringed cross',pinwheel:'Pinwheel',ring:'Ring',wheel:'Pierced wheel',star:'Rosette',disc:'Disc',knot:'Knot',frieze:'Frieze',seed:'Seed',scatter:'Scatter'};
 const FAMNOTE={cross:'Deep arms, mirror-true: Greek cross, cross pattée, chakana',ringcross:'Arms around an open centre: ringed or Celtic cross',pinwheel:'Arms that twist one way: Brigid’s cross, lauburu',ring:'An open enclosure: labyrinth, wreath',wheel:'A disc pierced with holes: sun cross, endless knot',star:'Spiky but compact: rosette, star',disc:'A dense, rounded tile',knot:'Two-fold turn: Solomon’s knot, Pictish double disc',frieze:'Drifts away in a repeating band: meander, border',seed:'Too small to read',scatter:'No repeat: a random walk'};
 function family(an,s){
@@ -97,9 +107,9 @@ function family(an,s){
   if(s.size<14)return 'seed';
   if(an.kind==='2'||an.kind==='1')return 'knot';
   const deep=s.depth<0.5||(s.depth<0.66&&s.massDepth<0.34);
-  if(deep)return s.mirror<0.55?'pinwheel':s.hole>0.03?'ringcross':'cross';
+  if(deep)return s.twist>0.22?'pinwheel':s.hole>0.03?'ringcross':'cross';
   if(s.hole>0.08)return 'ring';
-  if(s.mirror<0.5)return 'pinwheel';
+  if(s.twist>0.23)return 'pinwheel';
   if(s.holes>0.09||s.hole>0.025)return 'wheel';
   if(s.massDepth<0.45)return 'star';
   return 'disc';
@@ -108,7 +118,7 @@ function symCat(an,s){
   if(an.kind==='line')return 'band';
   if(an.kind==='2'||an.kind==='1')return 'two';
   if(an.kind!=='4')return 'none';
-  return s.mirror>=0.72?'mirror':s.mirror<0.55?'twist':'four';
+  return s.twist<0.15?'mirror':s.twist>0.22?'twist':'four';
 }
 const SYM={mirror:'4-fold, mirrored',four:'4-fold',twist:'4-fold, twisted',two:'2-fold',band:'Translation (frieze)',none:'None'};
 const complexity=(an,s)=>Math.log2(Math.max(2,an.P||2))*s.intricacy;
@@ -240,6 +250,41 @@ function blur3(a,G=32){const o=new Float32Array(G*G);for(let y=0;y<G;y++)for(let
 // Shape score used by steering: blurred silhouettes, best over rotations and reflections.
 const shapeScore=(sil,targetBlurred,G=32)=>maskSim(blur3(sil,G),targetBlurred,G);
 
+
+/* ---------- grid statistics (run in js/grid-worker.js; pure, so tests can call them) ---------- */
+// Z: flat Float64Array of n rows × D columns (standardised signatures)
+// uniqueness: root-mean-square distance to each row's three nearest neighbours; keeps the best three, no sorting
+function uniqRaw(Z,n,D){const out=new Float64Array(n);if(n<2)return out;
+  const b=new Float64Array(n*3).fill(Infinity);
+  for(let i=0;i<n;i++){const oi=i*D;for(let j=i+1;j<n;j++){const oj=j*D;let d=0;for(let k=0;k<D;k++){const t=Z[oi+k]-Z[oj+k];d+=t*t}
+      for(const r of [i,j]){const o=r*3;if(d<b[o+2]){if(d<b[o+1]){b[o+2]=b[o+1];if(d<b[o]){b[o+1]=b[o];b[o]=d}else b[o+1]=d}else b[o+2]=d}}}}
+  for(let i=0;i<n;i++){const o=i*3,a=b[o],c=isFinite(b[o+1])?b[o+1]:a,e=isFinite(b[o+2])?b[o+2]:a;out[i]=Math.sqrt((a+c+e)/3)}
+  return out}
+// k-means++ seeded by rng(seed), up to 40 rounds; returns cluster index per row
+function kmeans(Z,n,D,K,seed=7){const R=rng(seed),C=new Float64Array(K*D),as=new Int32Array(n),d2=(i,c)=>{let d=0;for(let k=0;k<D;k++){const t=Z[i*D+k]-C[c*D+k];d+=t*t}return d};
+  const first=Math.floor(R()*n);for(let k=0;k<D;k++)C[k]=Z[first*D+k];
+  const near=new Float64Array(n).fill(Infinity);
+  for(let c=1;c<K;c++){let tot=0;for(let i=0;i<n;i++){const d=d2(i,c-1);if(d<near[i])near[i]=d;tot+=near[i]}
+    let t=R()*tot,i=0;while(i<n-1&&(t-=near[i])>0)i++;for(let k=0;k<D;k++)C[c*D+k]=Z[i*D+k]}
+  as.fill(-1);const S=new Float64Array(K*D),cnt=new Int32Array(K);
+  for(let it=0;it<40;it++){let moved=0;
+    for(let i=0;i<n;i++){let b=0,bd=Infinity;for(let c=0;c<K;c++){const d=d2(i,c);if(d<bd){bd=d;b=c}}if(as[i]!==b){as[i]=b;moved++}}
+    S.fill(0);cnt.fill(0);for(let i=0;i<n;i++){const c=as[i];cnt[c]++;for(let k=0;k<D;k++)S[c*D+k]+=Z[i*D+k]}
+    for(let c=0;c<K;c++)if(cnt[c])for(let k=0;k<D;k++)C[c*D+k]=S[c*D+k]/cnt[c];
+    if(!moved&&it)break}
+  return as}
+// first two principal axes by power iteration; returns [x0,y0,x1,y1,...]
+function pca2(Z,n,D){const cov=new Float64Array(D*D);
+  for(let i=0;i<n;i++){const o=i*D;for(let a=0;a<D;a++){const za=Z[o+a];if(!za)continue;for(let b=0;b<D;b++)cov[a*D+b]+=za*Z[o+b]/n}}
+  const axes=[];for(let ax=0;ax<2;ax++){let v=Float64Array.from({length:D},(_,i)=>Math.sin(i+1+ax));
+    for(let it=0;it<80;it++){const w=new Float64Array(D);for(let a=0;a<D;a++){let t=0;for(let b=0;b<D;b++)t+=cov[a*D+b]*v[b];w[a]=t}
+      for(const u of axes){let d=0;for(let a=0;a<D;a++)d+=w[a]*u[a];for(let a=0;a<D;a++)w[a]-=d*u[a]}
+      let m=0;for(let a=0;a<D;a++)m+=w[a]*w[a];m=Math.sqrt(m)||1;for(let a=0;a<D;a++)w[a]/=m;v=w}
+    axes.push(v)}
+  const out=new Float64Array(2*n);for(let i=0;i<n;i++){let x=0,y=0;for(let k=0;k<D;k++){x+=Z[i*D+k]*axes[0][k];y+=Z[i*D+k]*axes[1][k]}out[2*i]=x;out[2*i+1]=y}
+  return out}
+
+export {uniqRaw,kmeans,pca2};
 export {DX,DY,CAP,MAXSTEPS,odd,gcd,fracSource,analyse,advance,fresh,plan,paint,shape,FAM,FAMNOTE,family,symCat,SYM,complexity,
   langtonBits,parseBits,dist2,rng,bitFeat,solveLin,stdz,ridgeFit,softmaxTrain,msd,
   mate,quickKind,powmod,orderOfTwoIsOdd,primesUpTo,HASSE,bitsToHex,hexToBits,encodeState,decodeState,VIEWS,REPEATS,silhouetteGrid,maskSim,blur3,shapeScore};

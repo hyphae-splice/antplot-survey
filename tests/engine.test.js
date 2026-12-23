@@ -44,7 +44,7 @@ test('plates are reproducible (size and cell hash)', ()=>{
 });
 
 test('shape families of the paper’s figure integers are stable', ()=>{
-  const want={"13":"frieze","113":"frieze","1151":"disc","2087":"disc","2783":"frieze","2791":"wheel","2903":"wheel","3119":"disc","3841":"star","4297":"ring","4751":"ring","4943":"pinwheel","5519":"pinwheel","5807":"pinwheel","6911":"cross","7039":"wheel","7135":"knot","8153":"disc","8263":"cross","9199":"ringcross","15771":"knot","16291":"frieze","18439":"wheel","18583":"ringcross","19521":"knot","20999":"knot","31403":"knot","39893":"frieze","39977":"ring","42049":"pinwheel","42113":"pinwheel","44345":"frieze","44423":"ring","46399":"disc","65617":"star","67879":"knot","68045":"knot","70343":"knot","84097":"frieze","84769":"cross","88799":"wheel","138449":"cross","166951":"wheel","180943":"cross","668477":"knot"};
+  const want={"13":"frieze","113":"frieze","1151":"disc","2087":"disc","2783":"frieze","2791":"wheel","2903":"wheel","3119":"disc","3841":"star","4297":"ring","4751":"ring","4943":"pinwheel","5519":"pinwheel","5807":"cross","6911":"pinwheel","7039":"wheel","7135":"knot","8153":"disc","8263":"cross","9199":"ringcross","15771":"knot","16291":"frieze","18439":"wheel","18583":"pinwheel","19521":"knot","20999":"knot","31403":"knot","39893":"frieze","39977":"ring","42049":"pinwheel","42113":"star","44345":"frieze","44423":"ring","46399":"disc","65617":"star","67879":"knot","68045":"knot","70343":"knot","84097":"frieze","84769":"cross","88799":"pinwheel","138449":"cross","166951":"pinwheel","180943":"pinwheel","668477":"knot"};
   const ns=GROUPS.flatMap(g=>g[2]);assert.equal(ns.length,Object.keys(want).length);
   for(const n of ns){const p=E.plan(E.fracSource(1,n),0,2);assert.equal(E.family(p.an,E.shape(p,E.paint(p))),want[n],'1/'+n)}
 });
@@ -85,4 +85,27 @@ test('silhouette match ignores rotation and reflection', ()=>{
   assert.ok(E.maskSim(a,E.silhouetteGrid(rot,p.H,p.W,G),G)>0.95);
   assert.ok(E.maskSim(a,E.silhouetteGrid(flip,p.W,p.H,G),G)>0.95);
   const other=E.plan(E.fracSource(1,31403),0);assert.ok(E.maskSim(a,E.silhouetteGrid(E.paint(other),other.W,other.H,G),G)<0.9);
+});
+
+test('twist reads a tilted cross as mirror-true and a pinwheel as twisted', ()=>{
+  const W=61,H=61,c=30,draw=f=>{const px=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(f(x-c,y-c))px[y*W+x]=1;return px};
+  const rot=(x,y,a)=>[x*Math.cos(a)+y*Math.sin(a),-x*Math.sin(a)+y*Math.cos(a)];
+  const cross=a=>draw((x,y)=>{const [u,v]=rot(x,y,a);return (Math.abs(u)<4&&Math.abs(v)<28)||(Math.abs(v)<4&&Math.abs(u)<28)});
+  // pinwheel: each arm bends sideways near its tip, all the same way round
+  const pin=draw((x,y)=>{for(let k=0;k<4;k++){const [u,v]=rot(x,y,k*Math.PI/2);if((Math.abs(u)<4&&v>-4&&v<24)||(u>-4&&u<16&&v>18&&v<26))return true}return false});
+  const tw=px=>E.shape({W,H},px).twist;
+  // family() calls a plate twisted above 0.22
+  assert.ok(tw(cross(0))<0.02,'upright cross');for(const a of [0.2,0.35,0.6])assert.ok(tw(cross(a))<0.18,'tilted cross '+a);
+  assert.ok(tw(pin)>0.25,'pinwheel twists');
+  // the old four-axis grid score got both wrong: the tilted cross looked twisted, the pinwheel looked mirrored
+  assert.ok(E.shape({W,H},cross(0.35)).mirror<0.55&&E.shape({W,H},pin).mirror>0.55);
+});
+
+test('grid statistics: fast uniqueness matches brute force; k-means and map axes are stable', ()=>{
+  const R=E.rng(3),n=60,D=5,Z=new Float64Array(n*D).map(()=>R()*2-1);
+  const u=E.uniqRaw(Z,n,D);
+  for(let i=0;i<n;i++){const ds=[];for(let j=0;j<n;j++)if(j!==i){let d=0;for(let k=0;k<D;k++)d+=(Z[i*D+k]-Z[j*D+k])**2;ds.push(d)}ds.sort((a,b)=>a-b);
+    assert.ok(Math.abs(u[i]-Math.sqrt((ds[0]+ds[1]+ds[2])/3))<1e-12)}
+  const a=E.kmeans(Z,n,D,4,7),b=E.kmeans(Z,n,D,4,7);assert.deepEqual(a,b);assert.equal(new Set(a).size,4);
+  const xy=E.pca2(Z,n,D);assert.equal(xy.length,2*n);assert.ok(xy.every(Number.isFinite));
 });

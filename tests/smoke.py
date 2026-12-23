@@ -54,6 +54,7 @@ def main():
         check('grid builds and models train', True, page.locator('#gstat').text_content()[:60])
         n0 = page.locator('#gtab tr').count(); page.click('#gtabmore'); n1 = page.locator('#gtab tr').count()
         check('plate list starts short and grows on request', n0 == 20 and n1 == 60, f'{n0} → {n1} rows')
+        check('clusters and uniqueness come back from the grid worker', page.evaluate("document.querySelectorAll('#legend button').length > 0 && /pct/.test(document.getElementById('gtab').textContent)"))
         opened = page.evaluate("[...document.querySelectorAll('details.fold')].filter(d => d.open).map(d => d.dataset.k).join(' ')")
         check('first visit opens only the main sections', opened == 'grid-sec breed-sec picks-sec', opened)
         shot(page, 'desktop-light' if page.evaluate("matchMedia('(prefers-color-scheme: dark)').matches") is False else 'desktop-dark')

@@ -235,8 +235,8 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:var(--cell)}
   <p class="hint" id="gtabnote"></p>
   <details style="margin-top:14px"><summary class="hint" style="cursor:pointer">How each axis is measured</summary>
     <dl style="max-width:820px">
-      <dt>Shape</dt><dd>From the silhouette: how deep the gaps between arms are (radial profile), whether the centre is an enclosed hole, how many enclosed holes there are, and whether the plate matches its own mirror image. Families: cross, ringed cross, pinwheel, ring, pierced wheel, rosette, disc, knot (2-fold), frieze (a line), seed (under 14 squares).</dd>
-      <dt>Symmetry</dt><dd>Exact, from the bits: the ant's net turn over one repeat is 90° (4-fold loop), 180° (2-fold loop) or 0° (it drifts away as a frieze). Within 4-fold loops, a mirror test splits mirrored crosses from twisted pinwheels.</dd>
+      <dt>Shape</dt><dd>From the silhouette: how deep the gaps between arms are (radial profile), whether the centre is an enclosed hole, how many enclosed holes there are, and how twisted it is: the best match with its own mirror image about any axis through the centre. Families: cross, ringed cross, pinwheel, ring, pierced wheel, rosette, disc, knot (2-fold), frieze (a line), seed (under 14 squares).</dd>
+      <dt>Symmetry</dt><dd>Exact, from the bits: the ant's net turn over one repeat is 90° (4-fold loop), 180° (2-fold loop) or 0° (it drifts away as a frieze). Within 4-fold loops, the twist score splits mirror-true plates (under 0.15) from twisted ones (over 0.22).</dd>
       <dt>Size</dt><dd>Width of the plate in squares. For friezes, the width of one repeat.</dd>
       <dt>Complexity</dt><dd>Bits in the repeating motif (log₂ of the period) × outline intricacy (edge squares against a circle of the same area).</dd>
       <dt>Uniqueness</dt><dd>Distance to its three nearest look-alikes in this scan, on a rotation- and mirror-free shape signature; shown as a percentile of the scan.</dd>
@@ -253,7 +253,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:var(--cell)}
     <div class="labw"><canvas id="labc" width="320" height="320" role="img" aria-label="Plate to label"></canvas>
       <div><div class="kind" id="labq" style="font-size:24px">–</div><div class="tabs" id="labbtns" style="margin-top:8px"></div>
         <div class="row"><button id="labskip">Not sure</button><button id="labundo">Undo</button><button id="labcsv">Download labels CSV</button><button id="labclear">Clear my labels</button></div>
-        <p class="hint">A first pass of 210 labels by Claude (in the repo’s data folder) agreed with the rules on 45% of plates; the commonest misses were twisted pinwheels read as crosses, and dense discs read as wheels or rosettes. Your labels are the better test.</p><p class="hint" id="labfb" aria-live="polite"></p><div class="labres" id="labout"></div></div></div>
+        <p class="hint">A first pass of 210 labels by Claude (in the repo’s data folder) agrees with the rules on 51% of plates. The rules now find most pinwheels but call too many plates pinwheels, and dense discs still get read as wheels or rosettes. Your labels are the better test.</p><p class="hint" id="labfb" aria-live="polite"></p><div class="labres" id="labout"></div></div></div>
   </details>
   </details>
 </section>

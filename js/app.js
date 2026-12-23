@@ -1,7 +1,7 @@
 // Antplot explorer: the page's interface. The engine (pure functions) lives in engine.js.
 import {DX,DY,CAP,MAXSTEPS,odd,gcd,fracSource,analyse,advance,fresh,plan,paint,shape,FAM,FAMNOTE,family,symCat,SYM,complexity,
   langtonBits,parseBits,dist2,rng,bitFeat,solveLin,stdz,ridgeFit,softmaxTrain,msd,
-  mate,quickKind,orderOfTwoIsOdd,primesUpTo,HASSE,encodeState,decodeState,silhouetteGrid,maskSim,blur3,shapeScore} from './engine.js';
+  mate,quickKind,orderOfTwoIsOdd,primesUpTo,HASSE,encodeState,decodeState,silhouetteGrid,maskSim,blur3,shapeScore,uniqRaw,kmeans,pca2} from './engine.js';
 import {GLYPH,ATLAS,PICKS,GROUPS} from './content.js';
 /* ================= engine ================= */
 const $=id=>document.getElementById(id);
@@ -134,7 +134,7 @@ function show(src,label,meta){
   $('kind').textContent=FAM[fam]||'–';cv.setAttribute('aria-label','Antplot of '+$('tag').textContent+(fam?', '+(FAM[fam]||'').toLowerCase():'')+', '+p.W+' by '+p.H+' squares');$('ksub').textContent=FAMNOTE[fam]||'';$('ktip').hidden=!FAMNOTE[fam];
   const rows=[];
   if(an.P){rows.push(['Symmetry',curShape?SYM[symCat(an,curShape)]:'—'],['Period',fmt(an.P)+' bits'],['Turn per repeat',['0°','90° right','180°','90° left'][an.h]+(an.kind==='line'?', drift '+an.dx+', '+an.dy:'')]);
-    if(curShape){rows.push(['Mirror match',Math.round(curShape.mirror*100)+'%'],['Complexity',complexity(an,curShape).toFixed(1)]);
+    if(curShape){rows.push(['Twist',curShape.twist.toFixed(2)+(curShape.twist>0.22?' (twisted)':curShape.twist<0.15?' (mirror-true)':'')],['Complexity',complexity(an,curShape).toFixed(1)]);
       const rec=meta&&meta.key&&catIndex.get(meta.key);if(rec)rows.push(['Uniqueness',rec.uniqP+'th percentile of the grid']);
       if(model&&src.per&&an.kind!=='line'&&src.per.length<200000){const pw=model.width(src.per);let t='width ≈ '+Math.round(pw)+' (actual '+Math.max(p.W,p.H)+')';
         if(model.fam&&an.kind==='4'){const pf=model.fam(src.per),i=pf.indexOf(Math.max(...pf)),g=model.cls[i];t+='; shape guess '+FAM[g]+(g===fam?' ✓':' ✗')+' (unreliable)'}rows.push(['Guess from bits alone',t])}}}
@@ -288,16 +288,27 @@ function record(p,q){
 }
 function quint(key,qkey){const v=cat.map(r=>r[key]).sort((a,b)=>a-b);const cut=[.2,.4,.6,.8].map(f=>v[Math.floor(f*(v.length-1))]);for(const r of cat){let q=0;while(q<4&&r[key]>cut[q])q++;r[qkey]=q}}
 const zOf=d=>d.map((v,i)=>(v-ZS.mu[i])/(ZS.sd[i]||1));
-function scoreUniq(){
+/* the all-pairs work (uniqueness, k-means, map axes) runs in js/grid-worker.js; if a worker can't start, it runs here instead */
+let gw=null,gwSeq=0;const gwWait=new Map();
+function gwInline(m){if(m.type==='uniq')return {u:uniqRaw(m.Z,m.n,m.D)};return {as:kmeans(m.Z,m.n,m.D,m.K,m.seed),xy:pca2(m.Z,m.n,m.D)}}
+function gridCalc(m){
+  if(gw===null){try{gw=new Worker(new URL('./grid-worker.js',import.meta.url),{type:'module'});
+      gw.onmessage=e=>{const w=gwWait.get(e.data.id);if(!w)return;gwWait.delete(e.data.id);e.data.error?w.rej(new Error(e.data.error)):w.res(e.data)};
+      gw.onerror=e=>{e.preventDefault&&e.preventDefault();const waiting=[...gwWait.values()];gwWait.clear();gw.terminate();gw=false;for(const w of waiting)w.res(gwInline(w.m))}}
+    catch(e){gw=false}}
+  if(!gw)return Promise.resolve(gwInline(m));
+  return new Promise((res,rej)=>{const id=++gwSeq;gwWait.set(id,{res,rej,m});gw.postMessage({...m,id})})}
+const flatZ=()=>{const D=cat[0].z.length,Z=new Float64Array(cat.length*D);cat.forEach((r,i)=>Z.set(r.z,i*D));return {Z,n:cat.length,D}};
+async function scoreUniq(){
   const D=cat[0].s.desc.length,mu=new Float64Array(D),sd=new Float64Array(D);
   for(const r of cat)r.s.desc.forEach((v,i)=>mu[i]+=v/cat.length);
   for(const r of cat)r.s.desc.forEach((v,i)=>sd[i]+=(v-mu[i])**2/cat.length);
   ZS={mu,sd:sd.map(Math.sqrt)};for(const r of cat)r.z=zOf(r.s.desc);
-  for(const r of cat){const ds=[];for(const o of cat)if(o!==r)ds.push(dist2(r.z,o.z));ds.sort((x,y)=>x-y);
-    r.uraw=ds.length?Math.sqrt((ds[0]+(ds[1]??ds[0])+(ds[2]??ds[0]))/3):0}
+  const list=cat,{u}=await gridCalc({type:'uniq',...flatZ()});if(list!==cat)return false;
+  cat.forEach((r,i)=>r.uraw=u[i]);
   const sorted=cat.map(r=>r.uraw).sort((a,b)=>a-b);
   for(const r of cat){let lo=0,hi=sorted.length;while(lo<hi){const m=(lo+hi)>>1;if(sorted[m]<r.uraw)lo=m+1;else hi=m}r.uniqP=Math.round(100*lo/Math.max(1,sorted.length-1))}
-  quint('uraw','uniqQ');
+  quint('uraw','uniqQ');return true
 }
 function gridSrcUI(){const v=$('gsrc').value;$('gpl').hidden=v!=='p';$('gstartl').textContent=v==='k'?'Denominator n':'Start at n'}
 $('gsrc').onchange=gridSrcUI;
@@ -320,9 +331,11 @@ async function build(fresh){
     await sleep()}
   if(id!==gjob)return;
   if(!cat.length){$('gstat').textContent='No plates found in that run.';return}
-  quint('cx','cxQ');quint('size','sizeQ');scoreUniq();
+  quint('cx','cxQ');quint('size','sizeQ');
+  $('gstat').textContent='Comparing '+fmt(cat.length)+' plates…';
+  if(!await scoreUniq()||id!==gjob)return;
   $('gstat').textContent=fmt(cat.length)+' plates, '+gpos.from+' to '+gpos.to+(loops?' (loops only, seeds dropped)':'')+(dupes?', '+dupes+' repeats of an identical plate skipped':'')+'.';
-  cluster();trainModel();drawGrid();drawTable();
+  trainModel();await cluster();if(id===gjob){drawGrid();drawTable()}
 }
 function tapRec(r,forceOpen){openFrac(r.p,r.q);if(!forceOpen&&$('gtap').value==='weave')setView('weave')}
 function drawGrid(){
@@ -351,7 +364,7 @@ function drawTable(keep){if(!keep)tabRows=20;
   const ya=$('gy').value,xa=$('gx').value;
   let list=cat.filter(r=>(sel.r===null||keyOf(ya,r)===sel.r)&&(sel.c===null||keyOf(xa,r)===sel.c));
   const symRank={mirror:0,four:1,twist:2,two:3,band:4};
-  const by={uniq:(a,b)=>b.uraw-a.uraw,cx:(a,b)=>b.cx-a.cx,size:(a,b)=>b.size-a.size,sym:(a,b)=>symRank[a.sym]-symRank[b.sym]||b.s.mirror-a.s.mirror,n:(a,b)=>a.q-b.q||a.p-b.p}[sortKey];
+  const by={uniq:(a,b)=>b.uraw-a.uraw,cx:(a,b)=>b.cx-a.cx,size:(a,b)=>b.size-a.size,sym:(a,b)=>symRank[a.sym]-symRank[b.sym]||a.s.twist-b.s.twist,n:(a,b)=>a.q-b.q||a.p-b.p}[sortKey];
   list.sort(by);
   const parts=[];if(sel.r!==null)parts.push(AX[ya].label(sel.r));if(sel.c!==null)parts.push(AX[xa].label(sel.c));
   $('selt').textContent=(parts.length?parts.join(' · '):'All plates')+' — '+list.length;
@@ -360,7 +373,7 @@ function drawTable(keep){if(!keep)tabRows=20;
     const tr=document.createElement('tr');tr.className='pick';tr.tabIndex=0;tr.onclick=()=>tapRec(r);tr.onkeydown=e=>{if(e.key==='Enter')tapRec(r)};
     const td=(t,cls,l)=>{const d=document.createElement('td');if(cls)d.className=cls;d.dataset.l=l;if(t instanceof Node)d.append(t);else d.textContent=t;tr.append(d);return d};
     td(cloneCanvas(r.thumb),'','Plate');td(r.key,'num','Fraction');td(FAM[r.fam]+(CL.length?' · '+CL[r.clu].name:''),'','Shape');
-    td(SYM[r.sym]+(r.an.kind==='4'?' · '+Math.round(r.s.mirror*100)+'% mirror':''),'','Symmetry');
+    td(SYM[r.sym]+(r.an.kind==='4'?' · twist '+r.s.twist.toFixed(2):''),'','Symmetry');
     td(r.size+' sq','num','Size');
     const c=td(r.cx.toFixed(1),'num','Complexity');const m=document.createElement('span');m.className='meter';m.innerHTML='<i></i>';m.firstChild.style.width=(100*r.cx/maxCx)+'%';c.append(m);
     td(r.uniqP+'th pct','num','Uniqueness');tb.append(tr);
@@ -387,34 +400,23 @@ function lookalikes(){
 }
 $('like').onclick=()=>{lookalikes();goto('ml-sec')};$('like2').onclick=lookalikes;
 /* 4 · clusters and map */
-function cluster(){
-  if(cat.length<12){CL=[];return}
-  const K=Math.min(+$('kk').value,Math.floor(cat.length/3)),R=rng(7),Z=cat.map(r=>r.z);
-  const C=[Z[Math.floor(R()*Z.length)].slice()];
-  while(C.length<K){const d=Z.map(z=>Math.min(...C.map(c=>dist2(z,c))));const tot=d.reduce((a,b)=>a+b,0);let t=R()*tot,i=0;while(i<d.length-1&&(t-=d[i])>0)i++;C.push(Z[i].slice())}
-  const as=new Int32Array(Z.length);
-  for(let it=0;it<40;it++){let moved=0;
-    Z.forEach((z,i)=>{let b=0,bd=1e18;C.forEach((c,k)=>{const dd=dist2(z,c);if(dd<bd){bd=dd;b=k}});if(as[i]!==b){as[i]=b;moved++}});
-    for(let k=0;k<K;k++){const m=Z.filter((z,i)=>as[i]===k);if(!m.length)continue;C[k]=C[k].map((v,j)=>m.reduce((a,z)=>a+z[j],0)/m.length)}
-    if(!moved&&it)break}
-  cat.forEach((r,i)=>r.clu=as[i]);
+let cluJob=0;
+async function cluster(){
+  if(cat.length<12){CL=[];fillAxes();drawLegend();drawMap();return}
+  const job=++cluJob,list=cat,K=Math.min(+$('kk').value,Math.floor(cat.length/3));
+  const {as,xy}=await gridCalc({type:'cluster',...flatZ(),K,seed:7});
+  if(job!==cluJob||list!==cat)return;
+  cat.forEach((r,i)=>{r.clu=as[i];r.mx=xy[2*i];r.my=xy[2*i+1]});
   const mean=(a,f)=>a.reduce((s,r)=>s+f(r),0)/Math.max(1,a.length);
-  const G={size:mean(cat,r=>r.size),cx:mean(cat,r=>r.cx),mir:mean(cat,r=>r.s.mirror),hol:mean(cat,r=>r.s.holes+r.s.hole)};
-  const SDv={size:Math.sqrt(mean(cat,r=>(r.size-G.size)**2))||1,cx:Math.sqrt(mean(cat,r=>(r.cx-G.cx)**2))||1,mir:Math.sqrt(mean(cat,r=>(r.s.mirror-G.mir)**2))||1,hol:Math.sqrt(mean(cat,r=>(r.s.holes+r.s.hole-G.hol)**2))||1};
+  const G={size:mean(cat,r=>r.size),cx:mean(cat,r=>r.cx),mir:mean(cat,r=>-r.s.twist),hol:mean(cat,r=>r.s.holes+r.s.hole)};
+  const SDv={size:Math.sqrt(mean(cat,r=>(r.size-G.size)**2))||1,cx:Math.sqrt(mean(cat,r=>(r.cx-G.cx)**2))||1,mir:Math.sqrt(mean(cat,r=>(-r.s.twist-G.mir)**2))||1,hol:Math.sqrt(mean(cat,r=>(r.s.holes+r.s.hole-G.hol)**2))||1};
   const PL={cross:'crosses',ringcross:'ringed crosses',pinwheel:'pinwheels',ring:'rings',wheel:'pierced wheels',star:'rosettes',disc:'discs',knot:'knots',frieze:'friezes',seed:'seeds'};
   CL=[];for(let k=0;k<K;k++){const m=cat.filter(r=>r.clu===k);if(!m.length){CL.push({name:'Empty',n:0});continue}
     const fc={};for(const r of m)fc[r.fam]=(fc[r.fam]||0)+1;const fam=Object.entries(fc).sort((a,b)=>b[1]-a[1])[0][0];
-    const tr=[['size',mean(m,r=>r.size),['Small','Large']],['cx',mean(m,r=>r.cx),['Plain','Ornate']],['mir',mean(m,r=>r.s.mirror),['Twisted','Mirrored']],['hol',mean(m,r=>r.s.holes+r.s.hole),['Solid','Open']]]
+    const tr=[['size',mean(m,r=>r.size),['Small','Large']],['cx',mean(m,r=>r.cx),['Plain','Ornate']],['mir',mean(m,r=>-r.s.twist),['Twisted','Mirrored']],['hol',mean(m,r=>r.s.holes+r.s.hole),['Solid','Open']]]
       .map(([k2,v,w])=>[(v-G[k2])/SDv[k2],w]).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0]))[0];
     CL.push({name:tr[1][tr[0]>0?1:0]+' '+PL[fam],n:m.length,col:CLCOL[k%CLCOL.length]})}
   const seen={};for(const c of CL){if(seen[c.name]){seen[c.name]++;c.name+=' '+['','II','III','IV','V'][Math.min(4,seen[c.name]-1)]}else seen[c.name]=1}
-  // two main axes (power iteration on the covariance)
-  const D=cat[0].z.length,cov=Array.from({length:D},()=>new Float64Array(D));
-  for(const r of cat)for(let i=0;i<D;i++)for(let j=0;j<D;j++)cov[i][j]+=r.z[i]*r.z[j]/cat.length;
-  const axes=[];for(let a=0;a<2;a++){let v=Array.from({length:D},(x,i)=>Math.sin(i+1+a));
-    for(let it=0;it<80;it++){let w=cov.map(row=>row.reduce((s,c,j)=>s+c*v[j],0));for(const u of axes){const d=w.reduce((s,x,i)=>s+x*u[i],0);w=w.map((x,i)=>x-d*u[i])}const n=Math.hypot(...w)||1;v=w.map(x=>x/n)}
-    axes.push(v)}
-  for(const r of cat){r.mx=r.z.reduce((s,x,i)=>s+x*axes[0][i],0);r.my=r.z.reduce((s,x,i)=>s+x*axes[1][i],0)}
   fillAxes();drawLegend();drawMap();
 }
 function drawLegend(){$('legend').innerHTML='';CL.forEach((c,k)=>{if(!c.n)return;const b=document.createElement('button');b.innerHTML='<i></i>';b.firstChild.style.background=c.col;b.append(c.name+' · '+c.n);
@@ -438,7 +440,7 @@ $('mapbox').onpointermove=e=>{const m=pickAt(e);if(m!==mapHover){mapHover=m;draw
 $('mapbox').onpointerleave=()=>{mapHover=null;drawMap()};
 $('mapbox').onclick=e=>{const m=pickAt(e);if(m)tapRec(m.r)};
 const mro=new ResizeObserver(()=>drawMap());mro.observe($('mapbox'));
-$('recl').onclick=()=>{if(cat.length){cluster();drawGrid();drawTable()}};$('kk').onchange=$('recl').onclick;
+$('recl').onclick=async()=>{if(cat.length){await cluster();drawGrid();drawTable()}};$('kk').onchange=$('recl').onclick;
 /* 6 · shape from bits alone */
 let trainJob=0;
 async function trainModel(){
@@ -711,7 +713,7 @@ function labNext(){
   if(!labCur){$('labq').textContent=cat.length?'Every plate in this scan is labelled':'Waiting for the grid scan…';return}
   const p=plan(labCur.src,0,2);g.drawImage(thumbCanvas(paint(p),p.W,p.H,320),0,0);$('labq').textContent=labCur.key;c.setAttribute('aria-label','Plate '+labCur.key+' to label');
 }
-function labPick(f){if(!labCur)return;const r=labCur;labels[r.key]={you:f,rule:r.fam,size:r.size,mirror:+r.s.mirror.toFixed(3),depth:+r.s.depth.toFixed(3),hole:+r.s.hole.toFixed(4),holes:+r.s.holes.toFixed(4)};labHist.push(r);saveLabels();
+function labPick(f){if(!labCur)return;const r=labCur;labels[r.key]={you:f,rule:r.fam,size:r.size,mirror:+r.s.mirror.toFixed(3),twist:+r.s.twist.toFixed(3),depth:+r.s.depth.toFixed(3),hole:+r.s.hole.toFixed(4),holes:+r.s.holes.toFixed(4)};labHist.push(r);saveLabels();
   $('labfb').textContent=f?'You: '+FAM[f]+' · rules: '+FAM[r.fam]+(f===r.fam?' ✓':' ✗'):'Skipped';labNext();labReport()}
 function labReport(){
   const L=Object.entries(labels).filter(([,v])=>v.you);const out=$('labout');out.innerHTML='';if(!L.length){out.textContent='No labels yet.';return}
@@ -726,7 +728,7 @@ $('labbtns').onclick=e=>{const b=e.target.closest('button');if(b)labPick(b.datas
 $('labskip').onclick=()=>labPick(null);
 $('labundo').onclick=()=>{const r=labHist.pop();if(!r)return;delete labels[r.key];saveLabels();if(labCur)labQueue.unshift(labCur);labCur=null;labQueue.unshift(r);labNext();labReport();$('labfb').textContent='Undone'};
 $('labcsv').onclick=()=>{const L=Object.entries(labels).filter(([,v])=>v.you);if(!L.length)return msg('No labels to download yet');
-  const csv='fraction,your_label,rule_label,width,mirror,depth,centre_hole,holes\n'+L.map(([k,v])=>[k,v.you,v.rule,v.size,v.mirror,v.depth,v.hole,v.holes].join(',')).join('\n')+'\n';saveFile('antplot-labels.csv',csv)};
+  const csv='fraction,your_label,rule_label,width,mirror,depth,centre_hole,holes,twist\n'+L.map(([k,v])=>[k,v.you,v.rule,v.size,v.mirror,v.depth,v.hole,v.holes,v.twist??''].join(',')).join('\n')+'\n';saveFile('antplot-labels.csv',csv)};
 $('labclear').onclick=()=>{if(!labClearArm){labClearArm=true;$('labclear').textContent='Press again to clear';setTimeout(()=>{labClearArm=false;$('labclear').textContent='Clear my labels'},3000);return}
   labels={};labHist=[];saveLabels();labClearArm=false;$('labclear').textContent='Clear my labels';labRefill();labNext();labReport()};
 $('labbox').addEventListener('toggle',()=>{if($('labbox').open){if(!labCur)labNext();labReport()}});
