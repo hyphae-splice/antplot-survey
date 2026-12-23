@@ -1,4 +1,4 @@
-const E=require('./engine.js'),{bitFeat}=require('./feat.js');const data=require('./data.json');
+import * as E from '../js/engine.js';import fs from 'fs';const {bitFeat}=E;const data=JSON.parse(fs.readFileSync(new URL('./data.json',import.meta.url)));
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}const x=new Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*x[c];x[i]=s/A[i][i]}return x}
 const D=data[0].x.length,mu=new Float64Array(D),sd=new Float64Array(D);for(const o of data)o.x.forEach((v,i)=>mu[i]+=v/data.length);for(const o of data)o.x.forEach((v,i)=>sd[i]+=(v-mu[i])**2/data.length);for(let i=0;i<D;i++)sd[i]=Math.sqrt(sd[i])||1;

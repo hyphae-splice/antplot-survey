@@ -1,6 +1,6 @@
 # Symbols and textiles: research notes
 
-These notes back the **Symbol atlas** and **Stitch and weave** sections. They are short summaries in my own words; follow the links for detail.
+These notes back the **Symbol atlas** and **Stitch and weave** sections. They are short summaries in my own words; follow the links for detail. The page itself no longer lists sources; they are kept here.
 
 A square grid limits what an antplot can show. Its only rotational symmetries are 4-fold and 2-fold, so 3-fold signs such as the triskele can never appear, and an eight-pointed star can only be approached. Mirror symmetry is not forced, which is why both mirror-true crosses and one-way pinwheels occur.
 

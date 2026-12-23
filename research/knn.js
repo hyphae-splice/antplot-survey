@@ -1,4 +1,4 @@
-const data=require('./data.json').filter(o=>o.k==='4');
+import fs from 'fs';const data=JSON.parse(fs.readFileSync(new URL('./data.json',import.meta.url))).filter(o=>o.k==='4');
 const D=data[0].x.length,mu=new Float64Array(D),sd=new Float64Array(D);for(const o of data)o.x.forEach((v,i)=>mu[i]+=v/data.length);for(const o of data)o.x.forEach((v,i)=>sd[i]+=(v-mu[i])**2/data.length);
 for(const o of data)o.z=o.x.map((v,i)=>(v-mu[i])/(Math.sqrt(sd[i])||1));
 const cut=Math.floor(data.length*.75),sub=data.slice(0,cut),te=data.slice(cut);const cnt={};for(const o of sub)cnt[o.fam]=(cnt[o.fam]||0)+1;const common=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0];

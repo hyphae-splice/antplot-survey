@@ -13,7 +13,8 @@ For each plate, `shape()` treats every visited square as "ink" and measures:
 | `holes` | all enclosed empty squares (found by flood-filling empty space from the border), ÷ box area |
 | `depth` | radial profile: in 72 directions from the centre, the 80th-percentile distance of ink, smoothed; `min ÷ max`. Low means deep gaps between arms. |
 | `massDepth` | the same, using the *amount* of ink per direction |
-| `mirror` | on a 24 × 24 coarse grid, the best overlap of the plate with its own reflection across the vertical, horizontal or either diagonal axis |
+| `mirror` | on a 24 × 24 coarse grid, the best overlap of the plate with its own reflection across the vertical, horizontal or either diagonal axis. Shown nowhere now; kept in the signature |
+| `twist` | 1 − the best overlap of the plate with its own reflection about **any** axis through the centre, read on a polar grid (6 rings × 144 directions, each ring normalised so thin outer arms count as much as the core). 0 is mirror-true; pinwheels run higher |
 | `intricacy` | edge squares ÷ the circumference of a circle with the same area (1 = perfectly round) |
 | `desc` | a 30-number signature that rotating or mirroring the plate hardly changes: 8 radial ring masses, 8 angular harmonics of the ink profile, fill, holes, centre hole, depth, massDepth, mirror |
 
@@ -25,24 +26,24 @@ Rules, applied in order:
 
 1. Frieze if the plate drifts (0° net turn). Seed if under 14 squares wide. Knot if 2-fold.
 2. For 4-fold loops, **deep arms** means `depth < 0.5`, or `depth < 0.66` and `massDepth < 0.34`. Deep-armed plates are:
-   - **Pinwheel** if `mirror < 0.55`
+   - **Pinwheel** if `twist > 0.22`
    - else **Ringed cross** if `hole > 0.03`
    - else **Cross**
 3. Otherwise:
    - **Ring** if `hole > 0.08`
-   - **Pinwheel** if `mirror < 0.5`
+   - **Pinwheel** if `twist > 0.23`
    - **Pierced wheel** if `holes > 0.09` or `hole > 0.025`
    - **Rosette** if `massDepth < 0.45`
    - else **Disc**
 
-The thresholds were tuned by eye against the integers in the paper's Figures 16–21. They are judgement calls, not ground truth. Several of the paper's "crosses" have curling arms and come out as pinwheels, and 1/18439 (which the paper likens to a Celtic cross) is a disc pierced by four holes, so it reads as a pierced wheel.
+The pinwheel cut-offs were set against hand labels (see *Twist* below); the rest were tuned by eye against the integers in the paper's Figures 16–21. They are judgement calls, not ground truth. Several of the paper's "crosses" have curling arms and come out as pinwheels, and 1/18439 (which the paper likens to a Celtic cross) is a disc pierced by four holes, so it reads as a pierced wheel.
 
 ## The five grid axes
 
 | Axis | Definition |
 |------|------------|
 | Shape | the family above |
-| Symmetry | exact from the bits: 4-fold mirrored (`mirror ≥ 0.72`), 4-fold, 4-fold twisted (`mirror < 0.55`), 2-fold, translation (frieze) |
+| Symmetry | exact from the bits: 4-fold mirrored (`twist < 0.15`), 4-fold, 4-fold twisted (`twist > 0.22`), 2-fold, translation (frieze) |
 | Size | plate width in squares; for friezes, the width of two repeats |
 | Complexity | `log₂(period) × intricacy` |
 | Uniqueness | z-score each signature across the scan; uniqueness is the root-mean distance to the 3 nearest other plates, shown as a percentile of the scan |
@@ -56,6 +57,8 @@ Plates with the same signature (to three decimals) are treated as repeats and sk
 The stage plate's signature is z-scored with the scan's statistics. The page then lists the 12 scan plates with the smallest Euclidean distance. Because the signature ignores rotation and mirroring, a plate and its turned copy count as near-identical.
 
 ## Clusters and the pattern map
+
+Uniqueness, k-means and the map axes compare every plate with every other, so they run in a background thread (`js/grid-worker.js`); see *Speed* below.
 
 - **k-means** (k = 5–12, k-means++ seeding, a fixed seed, up to 40 iterations) on the z-scored signatures.
 - **Names:** each cluster takes its most common shape family, plus the trait in which it differs most from the whole scan, measured in standard deviations: small/large, plain/ornate, twisted/mirrored, solid/open. Clashing names get II, III.
@@ -136,8 +139,85 @@ After each generation the lab reports how many children landed within ±25% of t
 
 The model alone roughly doubles the hit rate over unsteered breeding. Using it as a cheap filter before a small number of exact drawings works best: it draws a quarter as many candidates as *Draw all 40* and hits as often or more. Small targets are the hardest to hit with every strategy.
 
+### Aiming for a shape
+
+With **Aim: a shape**, the target is an atlas glyph or the stage plate. Both are turned into 32 × 32 silhouettes:
+
+- **Glyphs:** rasterised in the browser, cropped to their own box, and thresholded low enough to keep thin strokes.
+- **Plates:** the share of visited squares in each cell of a square box around the centre.
+
+The score (`shapeScore`) blurs both silhouettes with a 3 × 3 box, then takes Σmin ÷ Σmax of the two grids. It uses the best of the 8 rotations and reflections, so orientation and size don't matter. Each child is the best-scoring of 40 bred candidates. *Evolve 10 generations* keeps the four best each time.
+
+**Offline test** ([`research/shape-steer.js`](../research/shape-steer.js)): parents 1/18439 and 1/4943, 6 generations of 8 children, 24 candidates each, 3 seeds. Each cell gives the best match in the first generation, then after six generations.
+
+| Target | Plain score | Blurred score (used on the page) | Best existing 1/n plate (blurred), n ≤ 12,000 |
+|--------|------------:|---------------------------------:|-----------------------------------------------:|
+| Ringed cross | 0.44 → 0.52 | 0.55 → 0.60 | 0.58 (1/1031) |
+| Chakana | 0.58 → 0.77 | 0.68 → 0.81 | 0.84 (1/5047) |
+| Cross pattée | 0.54 → 0.71 | 0.64 → 0.71 | 0.68 (1/4079) |
+| Brigid's cross | 0.48 → 0.55 | 0.61 → 0.64 | 0.66 (1/4271) |
+| Sun cross | 0.36 → 0.44 | 0.59 → 0.62 | 0.58 (1/4007) |
+
+- **Selection works, but slowly.** Six generations lift the match by 0.03–0.13 on the blurred score.
+- **The result is about level with the best of 545 existing plates.** So the lab also offers *Closest plate in the scan → A*, to start from that plate.
+- **The blurred score is kinder to thin-line glyphs** (the ring of the Celtic cross, the circle of the sun cross), which plates, being solid, can't reproduce exactly.
+- **Randomising the crossover type and mutation rate** made no reliable difference, so the page keeps the controls you set.
+
+## Ground truth: labelling by eye
+
+The shape families come from hand-tuned rules, so the page lets you label plates yourself and measures the rules against you.
+
+- Plates come from the current scan in a fixed random order; friezes and seeds are skipped.
+- The rules' answer is hidden until you choose. A skip is recorded but left out of the agreement figure.
+- Labels are kept in the browser's local storage under `antplot-labels`, and download as CSV with these columns: `fraction`, `your_label`, `rule_label`, `width`, `mirror`, `depth`, `centre_hole`, `holes` and `twist`.
+
+The measurements are the ones the rules decide on (see *Shape families* above), so a set of labels is enough to re-tune the thresholds, or to fit a classifier on them.
+
+### A first set of labels (December 2026)
+
+[`data/labels-claude-v1.csv`](../data/labels-claude-v1.csv) holds 210 labels made by Claude, by eye, from contact sheets of 1/n plates (odd n from 1,001 to 60,000, 4-fold loops only, 30 drawn at random from each family the rules assign). The plates were shuffled and the rules' answers hidden while labelling. They are one labeller's judgement, not ground truth: labels from people are the better test, and the CSV format is open to more files.
+
+[`research/labels.js`](../research/labels.js) measures the rules against them:
+
+| Method | Agreement |
+|--------|----------:|
+| Always guess the commonest label (ring) | 23.3% |
+| Current rules | 45.2% |
+| Rules with re-tuned thresholds, tuned on half the labels and scored on the other half | 48.1% |
+| Softmax on the 30-number signature plus the rule measurements, 5-fold cross-validated | 56.7% |
+
+- **Rings and discs** are read best (28 of 49 and 22 of 43).
+- **Pinwheels are the main miss.** The rules called 17 of 41 a cross or a ringed cross: the mirror score is too generous to arms that twist only slightly.
+- **Discs and rosettes blur together.** The rules split 19 discs between wheels and rosettes, and called 9 rosettes crosses.
+- **Re-tuning barely helps on unseen labels.** Tuned on all 210, the thresholds reach 61%, but only by folding most crosses and rosettes into pinwheels and discs. On held-out halves the gain is three points, so the page keeps the current thresholds.
+- **A learned classifier does better** (57%), but with one labeller and 210 plates it is not yet worth replacing rules that can be explained. More labels, from more people, would settle it.
+
+### Twist (23 December 2026)
+
+The old mirror score tested only four fixed axes on a coarse grid. That failed both ways: a cross tilted off those axes looked twisted, and a pinwheel whose arms bend only near the tips could still match one axis. The new `twist` score tries every axis through the centre, on a polar grid where the outer rings count as much as the core. On a test drawing, an upright cross scores 0.00 and the same cross tilted by 11°, 20° or 34° scores 0.12–0.14, while the old grid score for the tilted cross fell to 0.24–0.40 and looked twisted. A pinwheel scores 0.33.
+
+Measured against the 210 labels:
+
+| | Old rules (`mirror`) | New rules (`twist`) |
+|---|---:|---:|
+| Agreement, all labels | 45.2% | 51.0% |
+| Agreement, cut-offs chosen on one half and scored on the other | 44.8–45.7% | 48.6% |
+| Pinwheels found (of 41) | 13 | 34 |
+| Plates called pinwheels | 30 | 84 |
+| How well the score alone separates pinwheels from crosses, ringed crosses and rosettes (AUC; 0.5 is chance) | 0.62 | 0.69 |
+
+Both halves chose the same cut-off for deep-armed plates (0.22), which suggests it isn't luck. The cost: the rules now call too many plates pinwheels, taking 13 crosses and 17 rings with them. Requiring both the old and new scores to agree did no better. A tighter twist score, or more labels, would be the next step.
+
+On the paper's figure integers, 7 of 45 changed family. 1/166951 and 1/88799 (swirling, now pinwheels) and 1/5807 (a straight saltire, now a cross) read better. 1/6911 and 1/42113 are borderline. 1/180943 and 1/18583, crosses with slightly curved arms, are now called pinwheels, which is worse.
+
+### Speed
+
+Uniqueness compares every plate with every other (about 8 million pairs for a 4,000-plate scan), and k-means and the map's principal axes go over the whole scan many times. These used to run on the page's main thread. They now run in `js/grid-worker.js`, with the same pure functions (`uniqRaw`, `kmeans`, `pca2` in `js/engine.js`) used by the tests, and uniqueness keeps only each plate's three nearest distances rather than sorting all of them. If a worker can't start, the page runs the same functions itself.
+
+Measured in headless Chromium, scanning 4,000 numbers with *Loops only* off (3,990 plates): the longest pause went from 3.7 seconds to 85 ms, and the whole build from 9.1 to 8.0 seconds.
+
 ## Ideas not yet built
 
-- Steer by shape rather than size, using drawn silhouettes (the bits alone can't do it).
+- Collect labels from several people, measure how often they agree with each other, then decide between re-tuned rules and a learned classifier.
 - Ask Claude to name and describe a plate from its image (the page could use Claude's image capability when shown inside Claude).
 - A shared wall of favourites, so ratings from many people could train a taste model.
