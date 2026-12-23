@@ -68,7 +68,7 @@ nav .navb:hover{color:var(--ink)}
 <header class="band">
   <h1>Antplot<button type="button" class="tip" aria-label="What is an antplot?"><span class="tipt" role="tooltip">Feed a number's binary digits to an ant: a <b>1</b> paints its square black and turns right, a <b>0</b> paints it white and turns left. Reciprocals 1/n repeat forever, so their trails close into crosses, rings and pinwheels like carved stone, or charts you could stitch. After Mark Agate's 2022 paper.</span></button></h1>
 </header>
-<nav class="scroll" aria-label="Sections"><a href="#stage-sec">Stage</a><a href="#grid-sec">Classification grid</a><a href="#breed-sec">Breeding lab</a><a href="#ml-sec">Pattern intelligence</a><a href="#survey-sec">Lines and loops</a><a href="#picks-sec">Curator's picks</a><a href="#atlas-sec">Symbol atlas</a><a href="#textile-sec">Stitch and weave</a><a href="#paper-sec">From the paper</a><span class="navsp"></span><button id="fexp" class="navb">Expand all</button><button id="fcol" class="navb">Collapse all</button></nav>
+<nav class="scroll" aria-label="Sections"><a href="#stage-sec">Stage</a><a href="#grid-sec">Classification grid</a><a href="#breed-sec">Breeding lab</a><a href="#ml-sec">Pattern intelligence</a><a href="#survey-sec">Lines and loops</a><a href="#picks-sec">Gallery</a><a href="#atlas-sec">Symbols and weaving</a><span class="navsp"></span><button id="fexp" class="navb">Expand all</button><button id="fcol" class="navb">Collapse all</button></nav>
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:20px;padding-top:0}
@@ -253,7 +253,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:var(--cell)}
     <div class="labw"><canvas id="labc" width="320" height="320" role="img" aria-label="Plate to label"></canvas>
       <div><div class="kind" id="labq" style="font-size:24px">–</div><div class="tabs" id="labbtns" style="margin-top:8px"></div>
         <div class="row"><button id="labskip">Not sure</button><button id="labundo">Undo</button><button id="labcsv">Download labels CSV</button><button id="labclear">Clear my labels</button></div>
-        <p class="hint" id="labfb" aria-live="polite"></p><div class="labres" id="labout"></div></div></div>
+        <p class="hint">A first pass of 210 labels by Claude (in the repo’s data folder) agreed with the rules on 45% of plates; the commonest misses were twisted pinwheels read as crosses, and dense discs read as wheels or rosettes. Your labels are the better test.</p><p class="hint" id="labfb" aria-live="polite"></p><div class="labres" id="labout"></div></div></div>
   </details>
   </details>
 </section>
@@ -326,7 +326,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:var(--cell)}
 .big2{font:600 40px "Cormorant Garamond",Georgia,serif;color:var(--acct);line-height:1}
 </style>
 <section class="band sec" id="ml-sec">
-  <details class="fold" data-k="ml-sec" open><summary><h2>Pattern intelligence</h2><button type="button" class="tip" aria-label="About this"><span class="tipt" role="tooltip">Three small models that learn from the current grid scan, entirely in your browser. A bigger scan teaches them more.</span></button><span class="chev" aria-hidden="true"></span></summary>
+  <details class="fold" data-k="ml-sec"><summary><h2>Pattern intelligence</h2><button type="button" class="tip" aria-label="About this"><span class="tipt" role="tooltip">Three small models that learn from the current grid scan, entirely in your browser. A bigger scan teaches them more.</span></button><span class="chev" aria-hidden="true"></span></summary>
   <div class="ml">
     <div class="mlp"><h3>More like this<button type="button" class="tip" aria-label="About this"><span class="tipt" role="tooltip">Finds the plates in the scan whose silhouette signature sits closest to the stage plate, ignoring rotation and mirroring.</span></button></h3>
       <div class="row"><button class="pri" id="like2">Find look-alikes of the stage plate</button></div><p class="hint" id="likestat"></p><div class="thumbs" id="likes"></div></div>
@@ -347,7 +347,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:var(--cell)}
 @media(max-width:900px){.srv{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band sec" id="survey-sec">
-  <details class="fold" data-k="survey-sec" open><summary><h2>Lines and loops</h2><button type="button" class="tip" aria-label="About this"><span class="tipt" role="tooltip">Whether 1/n draws a frieze, a 2-fold loop or a 4-fold loop is decided by its repeat alone: an odd number of bits gives a 4-fold loop; an even number gives a 2-fold loop or a frieze, depending on the ant’s net turn. These scans classify every denominator without drawing it, in a background thread.</span></button><span class="chev" aria-hidden="true"></span></summary>
+  <details class="fold" data-k="survey-sec"><summary><h2>Lines and loops</h2><button type="button" class="tip" aria-label="About this"><span class="tipt" role="tooltip">Whether 1/n draws a frieze, a 2-fold loop or a 4-fold loop is decided by its repeat alone: an odd number of bits gives a 4-fold loop; an even number gives a 2-fold loop or a frieze, depending on the ant’s net turn. These scans classify every denominator without drawing it, in a background thread.</span></button><span class="chev" aria-hidden="true"></span></summary>
   <div class="srv">
     <div class="mlp"><h3>All odd denominators<button type="button" class="tip" aria-label="About this"><span class="tipt" role="tooltip">Each odd n is classified in one pass of long division. The bars show how the mix changes as n grows. The CSV lists every n with its period, number of ones, net turn and kind.</span></button></h3>
       <div class="row"><select id="svN" aria-label="Scan odd n up to"><option value="50000">n up to 50,000</option><option value="100000" selected>n up to 100,000</option><option value="250000">n up to 250,000</option></select><button class="pri" id="svgo">Scan</button><button id="svcsv" disabled>Download CSV</button></div>
@@ -364,8 +364,11 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:var(--cell)}
 </section>
 
 <section class="band sec" id="picks-sec">
-  <details class="fold" data-k="picks-sec" open><summary><h2>Curator's picks</h2><button type="button" class="tip" aria-label="About this"><span class="tipt" role="tooltip">Chosen by eye from about 14,000 symmetric loops found among odd n up to 120,000: plates with crisp outlines, clear symmetry and a strong silhouette.</span></button><span class="chev" aria-hidden="true"></span></summary>
+  <details class="fold" data-k="picks-sec" open><summary><h2>Gallery</h2><button type="button" class="tip" aria-label="About this"><span class="tipt" role="tooltip">Chosen by eye from about 14,000 symmetric loops found among odd n up to 120,000: plates with crisp outlines, clear symmetry and a strong silhouette.</span></button><span class="chev" aria-hidden="true"></span></summary>
   <div class="thumbs" id="picks"></div>
+  <details class="pfold" id="paper-sec" data-k="p-paper" style="margin-top:18px"><summary>From the paper<button type="button" class="tip" aria-label="About this"><span class="tipt" role="tooltip">The integers Agate labels in his figures. Click a plate to open it on the stage.</span></button></summary>
+  <div id="gallery"></div>
+  </details>
   </details>
 </section>
 
@@ -381,25 +384,18 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:var(--cell)}
 .card .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
 .card .acts button{min-height:36px;font-size:14px}
 </style>
-<section class="band sec" id="atlas-sec">
-  <details class="fold" data-k="atlas-sec" open><summary><h2>Symbol atlas</h2><button type="button" class="tip" aria-label="About this"><span class="tipt" role="tooltip">Crosses, knots and wheels from the world's carved stone, cloth and coins, each paired with the antplot family that echoes it. A square grid allows only 4-fold or 2-fold turning symmetry, so 3-fold signs such as the triskele cannot appear, and an eight-pointed star can only be approached, never matched exactly.</span></button><span class="chev" aria-hidden="true"></span></summary>
-  <div class="atlas" id="atlas"></div>
-  </details>
-</section>
 
 <style>
 .tex{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:16px}
 .tex .card h3{font-size:24px}
 </style>
-<section class="band sec" id="textile-sec">
-  <details class="fold" data-k="textile-sec" open><summary><h2>Stitch and weave</h2><button type="button" class="tip" aria-label="About this"><span class="tipt" role="tooltip">An antplot is already a counted-thread chart: one square, one stitch, two threads. These grid traditions show how close the link is; each button sets the stage to match.</span></button><span class="chev" aria-hidden="true"></span></summary>
+
+<section class="band sec" id="atlas-sec">
+  <details class="fold" data-k="atlas-sec"><summary><h2>Symbols and weaving</h2><button type="button" class="tip" aria-label="About this"><span class="tipt" role="tooltip">Crosses, knots and wheels from the world's carved stone, cloth and coins, each paired with the antplot family that echoes it. A square grid allows only 4-fold or 2-fold turning symmetry, so 3-fold signs such as the triskele cannot appear, and an eight-pointed star can only be approached, never matched exactly.</span></button><span class="chev" aria-hidden="true"></span></summary>
+  <div class="atlas" id="atlas"></div>
+  <details class="pfold" id="textile-sec" data-k="p-textile" style="margin-top:18px"><summary>Stitch and weave<button type="button" class="tip" aria-label="About this"><span class="tipt" role="tooltip">An antplot is already a counted-thread chart: one square, one stitch, two threads. These grid traditions show how close the link is; each button sets the stage to match.</span></button></summary>
   <div class="tex" id="tex"></div>
   </details>
-</section>
-
-<section class="band sec" id="paper-sec">
-  <details class="fold" data-k="paper-sec" open><summary><h2>From the paper</h2><button type="button" class="tip" aria-label="About this"><span class="tipt" role="tooltip">The integers Agate labels in his figures. Click a plate to open it on the stage.</span></button><span class="chev" aria-hidden="true"></span></summary>
-  <div id="gallery"></div>
   </details>
 </section>
 

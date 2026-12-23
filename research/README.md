@@ -5,6 +5,7 @@ Node scripts behind the findings in [docs/classification-and-ml.md](../docs/clas
 | Script | Does |
 |--------|------|
 | `survey.js` | Writes `data/kinds-odd-n-3-to-199999.csv` (every odd n: period, ones, net turn, kind) and `data/primes-four-fold-share.csv` (share of primes giving 4-fold loops, to 10 million) |
+| `labels.js` | Measures the shape rules against hand labels (default `data/labels-claude-v1.csv`, or a CSV given as an argument with `n,label` columns), re-tunes the thresholds on half and scores the other half, and cross-validates a softmax classifier |
 | `data.js` | Scans 1/n for odd n = 1,001–50,001, keeps 4-fold and 2-fold loops (no seeds), and writes `data.json` |
 | `cv.js` | Scan-size study: repeated five-fold cross-validation of the width regression, the large/small call and the shape classifier |
 | `knn.js` | Nearest-neighbour shape classifier (k = 1, 15, 51) against the baseline |

@@ -31,9 +31,8 @@ The idea comes from Mark Agate, *Antplot: Visualising Long Binary Strings Using 
 - **Lines and loops:** classify every odd denominator up to 250,000 in a background thread, chart how the mix of friezes, 2-fold and 4-fold loops changes, compare primes with Hasse's 7/24, and download the results as CSV.
 - **Breeding lab:** cross two plates' repeating bits (splice, shuffle, blocks, XOR, plus mutation), keep favourites, and evolve them over generations. Children can be forced to keep 4-fold symmetry, and aimed at a target width (screened by the width model) or a target shape: any atlas symbol, or the plate on the stage. *Evolve 10 generations* runs shape selection automatically.
 - **Pattern intelligence:** look-alike search, a k-means cluster map, and two models that predict width and shape from the bits alone, scored by five-fold cross-validation, all in the browser.
-- **Symbol atlas:** twelve ancient crosses, knots and wheels, each paired with the antplot family that echoes it.
-- **Stitch and weave:** seven grid-based textile traditions, from blackwork to Jacquard punched cards, each linked to a matching view.
-- **Curator's picks** and every integer labelled in the paper's figures.
+- **Symbols and weaving:** twelve ancient crosses, knots and wheels, each paired with the antplot family that echoes it, and **Stitch and weave**: seven grid-based textile traditions, from blackwork to Jacquard punched cards, each linked to a matching view.
+- **Gallery:** the curator's picks, and every integer labelled in the paper's figures.
 
 The page follows your system's light or dark setting, works on phones, and keeps explanations in ⓘ tips that open on hover or tap.
 

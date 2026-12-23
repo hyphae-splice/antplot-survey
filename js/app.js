@@ -346,7 +346,8 @@ function drawGrid(){
       c.onclick=e=>{if($('gtap').value==='weave'&&e.target._r)return tapRec(e.target._r);sel={r:y,c:x};drawGrid();drawTable()};mx.append(c)}
   }
 }
-function drawTable(){
+let tabRows=20;
+function drawTable(keep){if(!keep)tabRows=20;
   const ya=$('gy').value,xa=$('gx').value;
   let list=cat.filter(r=>(sel.r===null||keyOf(ya,r)===sel.r)&&(sel.c===null||keyOf(xa,r)===sel.c));
   const symRank={mirror:0,four:1,twist:2,two:3,band:4};
@@ -355,7 +356,7 @@ function drawTable(){
   const parts=[];if(sel.r!==null)parts.push(AX[ya].label(sel.r));if(sel.c!==null)parts.push(AX[xa].label(sel.c));
   $('selt').textContent=(parts.length?parts.join(' · '):'All plates')+' — '+list.length;
   const tb=$('gtab');tb.innerHTML='';const maxCx=Math.max(1,...cat.map(r=>r.cx));
-  for(const r of list.slice(0,150)){
+  for(const r of list.slice(0,tabRows)){
     const tr=document.createElement('tr');tr.className='pick';tr.tabIndex=0;tr.onclick=()=>tapRec(r);tr.onkeydown=e=>{if(e.key==='Enter')tapRec(r)};
     const td=(t,cls,l)=>{const d=document.createElement('td');if(cls)d.className=cls;d.dataset.l=l;if(t instanceof Node)d.append(t);else d.textContent=t;tr.append(d);return d};
     td(cloneCanvas(r.thumb),'','Plate');td(r.key,'num','Fraction');td(FAM[r.fam]+(CL.length?' · '+CL[r.clu].name:''),'','Shape');
@@ -364,7 +365,8 @@ function drawTable(){
     const c=td(r.cx.toFixed(1),'num','Complexity');const m=document.createElement('span');m.className='meter';m.innerHTML='<i></i>';m.firstChild.style.width=(100*r.cx/maxCx)+'%';c.append(m);
     td(r.uniqP+'th pct','num','Uniqueness');tb.append(tr);
   }
-  $('gtabnote').textContent=list.length>150?'Showing the first 150 of '+list.length+'.':'';
+  const note=$('gtabnote');note.textContent='';
+  if(list.length>tabRows){note.append('Showing '+tabRows+' of '+list.length+'. ');const b=document.createElement('button');b.id='gtabmore';b.textContent='Show '+Math.min(40,list.length-tabRows)+' more';b.onclick=()=>{tabRows+=40;drawTable(true)};note.append(b)}
 }
 $('gbuild').onclick=()=>build(true);$('gmore').onclick=()=>build(false);
 $('gy').onchange=$('gx').onchange=()=>{sel={r:null,c:null};drawGrid();drawTable()};
@@ -763,6 +765,7 @@ $('svcsv').onclick=()=>{if(!svData)return;const {P,K,H}=svData,names=['line','4'
   saveFile('antplot-kinds-odd-n-to-'+(3+2*(P.length-1))+'.csv',csv)};
 let svStarted=false;
 const svio=new IntersectionObserver(es=>{if(svStarted)return;for(const e of es)if(e.isIntersecting&&$('survey-sec').querySelector('details').open){svStarted=true;$('spgo').click();if(!svData)$('svgo').click();svio.disconnect()}});svio.observe($('survey-sec'));
+$('survey-sec').querySelector('details').addEventListener('toggle',e=>{if(e.target.open&&!svStarted){svStarted=true;$('spgo').click();if(!svData)$('svgo').click();svio.disconnect()}});
 
 /* ================= collapsible sections ================= */
 let foldState={};try{foldState=JSON.parse(localStorage.getItem('antplot-folds')||'{}')}catch(e){}
@@ -770,7 +773,7 @@ const folds=[...document.querySelectorAll('details.fold,details.pfold')];
 for(const d of folds){const k=d.dataset.k;if(k in foldState)d.open=foldState[k];
   d.addEventListener('toggle',()=>{foldState[k]=d.open;try{localStorage.setItem('antplot-folds',JSON.stringify(foldState))}catch(e){}
     if(d.open&&d.querySelector('#mapbox'))drawMap();if(d.open&&d.querySelector('#mx')&&cat.length)drawGrid()})}
-function goto(id){const sec=$(id);if(!sec)return;const d=sec.querySelector('details.fold');if(d&&!d.open)d.open=true;sec.scrollIntoView({behavior:'smooth',block:'start'})}
+function goto(id){const el=$(id);if(!el)return;const top=el.matches('details.pfold')?el.closest('details.fold'):el.querySelector('details.fold');if(top&&!top.open)top.open=true;if(el.matches('details.pfold'))el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'})}
 for(const a of document.querySelectorAll('nav a[href^="#"]'))a.addEventListener('click',e=>{e.preventDefault();goto(a.getAttribute('href').slice(1))});
 function setAll(open){for(const d of document.querySelectorAll('details.fold'))d.open=open}
 $('fexp').onclick=()=>setAll(true);$('fcol').onclick=()=>setAll(false);
@@ -782,7 +785,7 @@ gridSrcUI();$('wopts').hidden=vmode!=='weave';
 size();
 function route(first){
   const h=decodeURIComponent(location.hash.slice(1));
-  if(h&&$(h)&&$(h).querySelector('details.fold')){goto(h);if(first)recip(18439);return}
+  if(h&&$(h)&&($(h).querySelector('details.fold')||$(h).matches('details.pfold'))){goto(h);if(first)recip(18439);return}
   const st=h?decodeState(h):null;
   if(!st){if(first)recip(18439);return}
   if(st.pal)setPal(st.pal);

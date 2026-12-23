@@ -1,16 +1,24 @@
 # Review and roadmap
 
-*Updated 17 December 2026.*
+*Updated 23 December 2026.*
 
 ## Where things stand
 
 The site is split into modules (`js/engine.js`, `js/content.js`, `js/app.js` and a survey worker), with no build step. The engine is shared by the page, the research scripts and the tests.
 
 - **Unit tests:** 13 engine tests pass (`node --test tests/engine.test.js`).
-- **Browser smoke test:** 23 checks pass in headless Chromium (`python tests/smoke.py`). They include real PNG and SVG downloads in all three views, the survey CSV, share links, both themes and the phone layout.
+- **Browser smoke test:** 26 checks pass in headless Chromium (`python tests/smoke.py`). They include real PNG and SVG downloads in all three views, the survey CSV, share links, both themes and the phone layout. `--url` points it at a deployed copy instead.
 - **CI:** GitHub Actions runs both on every pull request and every push to `main`; the first run, on pull request #2, passed.
 
-## Done since the last review
+## Done on 23 December
+
+| Item | Result |
+|------|--------|
+| First labels | 210 plates labelled by Claude, by eye, blind to the rules (`data/labels-claude-v1.csv`). The rules agree on 45%; re-tuned thresholds reach 48% on held-out labels; a softmax classifier reaches 57% under 5-fold cross-validation (details in classification-and-ml). Thresholds left unchanged |
+| Shorter page | 9 sections became 7: *Gallery* holds the picks with *From the paper* folded beneath; *Symbols and weaving* holds the atlas with *Stitch and weave* folded beneath. On a first visit, *Pattern intelligence*, *Lines and loops* and *Symbols and weaving* start collapsed. The plate list under the grid shows 20 rows, with *Show 40 more*. First-visit height went from about 15,600 px to 6,600 px on a desktop, and from 45,300 px to 14,200 px on a phone |
+| Live site check | Headless Chromium against the GitHub Pages site (the version from pull request #1): it loads without errors, and PNG and SVG downloads in all three views give valid files |
+
+## Done on 17 December
 
 | Item | Result |
 |------|--------|
@@ -29,8 +37,8 @@ The site is split into modules (`js/engine.js`, `js/content.js`, `js/app.js` and
 
 | Area | Finding | Weight |
 |------|---------|--------|
-| Labels | The labelling tool exists, but no labels have been collected yet, so the rules are still unmeasured | Medium |
-| Downloads | Not yet checked by hand on the live site in a desktop browser, or inside Claude's artifact viewer (where saving goes through the viewer's confirmation) | Low |
+| Labels | One labeller so far (Claude). The rules agree with those labels only 45% of the time, mostly by calling pinwheels crosses; labels from several people would show how much of that is the rules and how much is the labeller | Medium |
+| Downloads | Checked in headless Chromium on the live site and locally, but not yet by hand in a desktop browser, or inside Claude's artifact viewer (where saving goes through the viewer's confirmation) | Low |
 | Scale | Uniqueness and clustering compare every plate with every other; a scan of 4,000 numbers with *Loops only* off can pause the page for about a second | Low |
 | Shape steering | Gains are modest (0.03–0.13 in six generations), and it ends about level with the best existing plate | Low |
 

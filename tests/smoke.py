@@ -5,7 +5,9 @@ every view, share links (including bred children), the survey worker, both colou
 phone layout, tips and section links.
 
     pip install playwright && python -m playwright install chromium
-    python tests/smoke.py [--shots DIR]
+    python tests/smoke.py [--shots DIR] [--url URL]
+
+With --url it tests a deployed copy (such as the GitHub Pages site) instead of serving this folder.
 """
 import http.server, os, socketserver, sys, threading, xml.etree.ElementTree as ET
 from functools import partial
@@ -13,6 +15,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = sys.argv[sys.argv.index('--shots') + 1] if '--shots' in sys.argv else None
+URL = sys.argv[sys.argv.index('--url') + 1] if '--url' in sys.argv else None
 results = []
 
 def check(name, ok, detail=''):
@@ -35,6 +38,7 @@ def shot(page, name):
 
 def main():
     httpd, base = serve()
+    if URL: base = URL if URL.endswith('/') else URL + '/'
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         ctx = browser.new_context(viewport={'width': 1200, 'height': 800}, accept_downloads=True)
@@ -48,6 +52,10 @@ def main():
         page.wait_for_function("/plates,/.test(document.getElementById('gstat').textContent)", timeout=90000)
         page.wait_for_function("/R²/.test(document.getElementById('predout').textContent)", timeout=90000)
         check('grid builds and models train', True, page.locator('#gstat').text_content()[:60])
+        n0 = page.locator('#gtab tr').count(); page.click('#gtabmore'); n1 = page.locator('#gtab tr').count()
+        check('plate list starts short and grows on request', n0 == 20 and n1 == 60, f'{n0} → {n1} rows')
+        opened = page.evaluate("[...document.querySelectorAll('details.fold')].filter(d => d.open).map(d => d.dataset.k).join(' ')")
+        check('first visit opens only the main sections', opened == 'grid-sec breed-sec picks-sec', opened)
         shot(page, 'desktop-light' if page.evaluate("matchMedia('(prefers-color-scheme: dark)').matches") is False else 'desktop-dark')
 
         # downloads in every view
@@ -87,7 +95,7 @@ def main():
         check('shape-steered breeding scores children', True)
 
         # survey worker
-        page.evaluate("document.getElementById('survey-sec').scrollIntoView()")
+        page.click('nav a[href="#survey-sec"]')
         page.wait_for_function("document.getElementById('spstats').textContent.length > 0 && document.getElementById('svstats').textContent.length > 0", timeout=120000)
         sp = page.locator('#spstats').text_content()
         check('survey runs in its worker', '29.' in sp, sp[:40])
@@ -101,6 +109,8 @@ def main():
         check('tip shows on hover, inside the window', box is not None and box['x'] >= 0 and box['x'] + box['width'] <= 1200)
         page.click('#fcol'); page.click('nav a[href="#ml-sec"]'); page.wait_for_timeout(500)
         check('section link opens a collapsed section', page.evaluate("document.querySelector('#ml-sec details').open"))
+        page.click('#fcol'); page.goto(base + '#paper-sec'); page.wait_for_timeout(800)
+        check('link to a sub-section opens it and its section', page.evaluate("document.getElementById('paper-sec').open && document.querySelector('#picks-sec > details').open && document.querySelectorAll('#gallery canvas').length > 0"))
         page.click('#fexp')
 
         # themes

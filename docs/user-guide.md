@@ -1,6 +1,6 @@
 # User guide
 
-The page is one long scroll. The row of links under the title jumps to each section (opening it if collapsed). Click a section's title to collapse or expand it; *Expand all* and *Collapse all* sit at the end of that row. The *Plate details* and *View and export* boxes beside the stage fold the same way. The page remembers which sections you left open.
+The page is one long scroll. The row of links under the title jumps to each section (opening it if collapsed). Click a section's title to collapse or expand it; *Expand all* and *Collapse all* sit at the end of that row. The *Plate details* and *View and export* boxes beside the stage fold the same way. On a first visit only the stage, the grid, the breeding lab and the gallery are open; after that the page remembers which sections you left open. Links can point to a section or a sub-section (for example `#paper-sec`), which opens it.
 
 Explanations sit behind small ⓘ buttons beside headings and labels: hover or focus one to read it, or tap it on a phone. Each atlas and textile card shows its description when you hover over it or tab to it. The page follows your system's light or dark setting.
 
@@ -60,7 +60,7 @@ Under the sources, the panel names the plate's **shape family** and lists:
 2. Set the start, how many numbers to scan, and whether to keep **loops only**. Seeds (plates under 14 squares) are dropped in loops-only mode. A plate identical to one already found is skipped.
 3. **Build grid** starts a fresh scan; **Scan the next run** adds more.
 4. Pick **Rows** and **Columns** from Shape, Symmetry, Complexity, Size, Uniqueness, or Cluster (learned, once clustering has run).
-5. Click a cell, row heading or column heading to list its plates below, sortable by uniqueness, complexity, size, symmetry or denominator.
+5. Click a cell, row heading or column heading to list its plates below, sortable by uniqueness, complexity, size, symmetry or denominator. The list shows 20 plates at first; *Show 40 more* extends it.
 6. **Tapping a plate:** *Opens it* on the stage, or *Weaves it* (opens it in the Weave view). In weave mode, tapping a thumbnail inside a grid cell weaves that plate directly.
 
 On a phone the grid stacks: each row becomes a heading with its cells in two columns, and empty cells are hidden.
@@ -111,10 +111,12 @@ The scans run in a background thread and start the first time you open this sect
 - **All odd denominators:** classifies every odd n up to 50,000, 100,000 or 250,000 as a 4-fold loop, a 2-fold loop, a frieze, or a loop closed after one repeat. The figures give the overall shares; the bars show the mix across 20 ranges of n. *Download CSV* saves every n with its period, number of ones, net turn and kind.
 - **Prime denominators:** counts the primes below 1 million or 10 million whose 1/p is a 4-fold loop. The line shows the running share against Hasse's 7/24 (dashed).
 
-## Symbol atlas, Stitch and weave, galleries
+## Gallery, and Symbols and weaving
+
+*Symbols and weaving* holds the atlas, with *Stitch and weave* in a fold beneath it.
 
 - **Atlas cards:** example plates, a *Find …* button that opens the grid filtered to the matching family, and *Breed towards this*. Hover over a card, or tab to it, for its description.
 - **Stitch-and-weave cards:** each button sets up the stage to match that tradition. Hover for the description.
 
 The research sources for the atlas and textiles are listed in [symbols-and-textiles.md](symbols-and-textiles.md) rather than on the page.
-- **Curator's picks** and **From the paper:** click any plate to open it.
+- **Gallery:** the curator's picks, with the integers from the paper's figures in a fold beneath (*From the paper*). Click any plate to open it.

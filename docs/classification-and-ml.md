@@ -170,8 +170,28 @@ The shape families come from hand-tuned rules, so the page lets you label plates
 
 The measurements are the ones the rules decide on (see *Shape families* above), so a set of labels is enough to re-tune the thresholds, or to fit a classifier on them.
 
+### A first set of labels (December 2026)
+
+[`data/labels-claude-v1.csv`](../data/labels-claude-v1.csv) holds 210 labels made by Claude, by eye, from contact sheets of 1/n plates (odd n from 1,001 to 60,000, 4-fold loops only, 30 drawn at random from each family the rules assign). The plates were shuffled and the rules' answers hidden while labelling. They are one labeller's judgement, not ground truth: labels from people are the better test, and the CSV format is open to more files.
+
+[`research/labels.js`](../research/labels.js) measures the rules against them:
+
+| Method | Agreement |
+|--------|----------:|
+| Always guess the commonest label (ring) | 23.3% |
+| Current rules | 45.2% |
+| Rules with re-tuned thresholds, tuned on half the labels and scored on the other half | 48.1% |
+| Softmax on the 30-number signature plus the rule measurements, 5-fold cross-validated | 56.7% |
+
+- **Rings and discs** are read best (28 of 49 and 22 of 43).
+- **Pinwheels are the main miss.** The rules called 17 of 41 a cross or a ringed cross: the mirror score is too generous to arms that twist only slightly.
+- **Discs and rosettes blur together.** The rules split 19 discs between wheels and rosettes, and called 9 rosettes crosses.
+- **Re-tuning barely helps on unseen labels.** Tuned on all 210, the thresholds reach 61%, but only by folding most crosses and rosettes into pinwheels and discs. On held-out halves the gain is three points, so the page keeps the current thresholds.
+- **A learned classifier does better** (57%), but with one labeller and 210 plates it is not yet worth replacing rules that can be explained. More labels, from more people, would settle it.
+
 ## Ideas not yet built
 
-- Re-tune or learn the shape rules from collected labels, and report agreement with held-out labels.
+- Collect labels from several people, measure how often they agree with each other, then decide between re-tuned rules and a learned classifier.
+- A better twist measure for pinwheels, such as comparing the silhouette with its own mirror image after the best small rotation.
 - Ask Claude to name and describe a plate from its image (the page could use Claude's image capability when shown inside Claude).
 - A shared wall of favourites, so ratings from many people could train a taste model.
