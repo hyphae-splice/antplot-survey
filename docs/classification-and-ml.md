@@ -54,7 +54,7 @@ Plates with the same signature (to three decimals) are treated as repeats and sk
 
 ## Look-alikes (More like this)
 
-The stage plate's signature is z-scored with the scan's statistics. The page then lists the 12 scan plates with the smallest Euclidean distance. Because the signature ignores rotation and mirroring, a plate and its turned copy count as near-identical.
+The current plate's signature is z-scored with the scan's statistics. The page then lists the 12 scan plates with the smallest Euclidean distance. Because the signature ignores rotation and mirroring, a plate and its turned copy count as near-identical.
 
 ## Clusters and the pattern map
 
@@ -141,7 +141,7 @@ The model alone roughly doubles the hit rate over unsteered breeding. Using it a
 
 ### Aiming for a shape
 
-With **Aim: a shape**, the target is an atlas glyph or the stage plate. Both are turned into 32 × 32 silhouettes:
+With **Aim: a shape**, the target is an atlas glyph or the current plate. Both are turned into 32 × 32 silhouettes:
 
 - **Glyphs:** rasterised in the browser, cropped to their own box, and thresholded low enough to keep thin strokes.
 - **Plates:** the share of visited squares in each cell of a square box around the centre.
