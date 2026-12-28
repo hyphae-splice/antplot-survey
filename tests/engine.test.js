@@ -1,6 +1,7 @@
 // Unit tests for js/engine.js. Run with: node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as E from '../js/engine.js';
 import {GROUPS} from '../js/content.js';
 
@@ -44,9 +45,9 @@ test('plates are reproducible (size and cell hash)', ()=>{
 });
 
 test('shape families of the paper’s figure integers are stable', ()=>{
-  const want={"13":"frieze","113":"frieze","1151":"disc","2087":"disc","2783":"frieze","2791":"wheel","2903":"wheel","3119":"disc","3841":"star","4297":"ring","4751":"ring","4943":"pinwheel","5519":"pinwheel","5807":"cross","6911":"pinwheel","7039":"wheel","7135":"knot","8153":"disc","8263":"cross","9199":"ringcross","15771":"knot","16291":"frieze","18439":"wheel","18583":"pinwheel","19521":"knot","20999":"knot","31403":"knot","39893":"frieze","39977":"ring","42049":"pinwheel","42113":"star","44345":"frieze","44423":"ring","46399":"disc","65617":"star","67879":"knot","68045":"knot","70343":"knot","84097":"frieze","84769":"cross","88799":"pinwheel","138449":"cross","166951":"pinwheel","180943":"pinwheel","668477":"knot"};
+  const want={"13":"frieze","113":"frieze","1151":"disc","2087":"disc","2783":"frieze","2791":"ringcross","2903":"star","3119":"disc","3841":"pinwheel","4297":"ring","4751":"pinwheel","4943":"cross","5519":"pinwheel","5807":"cross","6911":"cross","7039":"wheel","7135":"knot","8153":"disc","8263":"ringcross","9199":"ringcross","15771":"knot","16291":"frieze","18439":"wheel","18583":"ringcross","19521":"knot","20999":"knot","31403":"knot","39893":"frieze","39977":"ring","42049":"cross","42113":"cross","44345":"frieze","44423":"ring","46399":"disc","65617":"star","67879":"knot","68045":"knot","70343":"knot","84097":"frieze","84769":"cross","88799":"wheel","138449":"cross","166951":"ring","180943":"ringcross","668477":"knot"};
   const ns=GROUPS.flatMap(g=>g[2]);assert.equal(ns.length,Object.keys(want).length);
-  for(const n of ns){const p=E.plan(E.fracSource(1,n),0,2);assert.equal(E.family(p.an,E.shape(p,E.paint(p))),want[n],'1/'+n)}
+  for(const n of ns){const p=E.plan(E.fracSource(1,n),0,2);assert.equal(E.family(p.an,E.shape(p,E.paint(p)),n),want[n],'1/'+n)}
 });
 
 test('Langton’s ant bits re-plot to the same trail (paper section 3)', ()=>{
@@ -94,7 +95,7 @@ test('twist reads a tilted cross as mirror-true and a pinwheel as twisted', ()=>
   // pinwheel: each arm bends sideways near its tip, all the same way round
   const pin=draw((x,y)=>{for(let k=0;k<4;k++){const [u,v]=rot(x,y,k*Math.PI/2);if((Math.abs(u)<4&&v>-4&&v<24)||(u>-4&&u<16&&v>18&&v<26))return true}return false});
   const tw=px=>E.shape({W,H},px).twist;
-  // family() calls a plate twisted above 0.22
+  // ruleFamily() calls a plate twisted above 0.22
   assert.ok(tw(cross(0))<0.02,'upright cross');for(const a of [0.2,0.35,0.6])assert.ok(tw(cross(a))<0.18,'tilted cross '+a);
   assert.ok(tw(pin)>0.25,'pinwheel twists');
   // the old four-axis grid score got both wrong: the tilted cross looked twisted, the pinwheel looked mirrored
@@ -108,4 +109,26 @@ test('grid statistics: fast uniqueness matches brute force; k-means and map axes
     assert.ok(Math.abs(u[i]-Math.sqrt((ds[0]+ds[1]+ds[2])/3))<1e-12)}
   const a=E.kmeans(Z,n,D,4,7),b=E.kmeans(Z,n,D,4,7);assert.deepEqual(a,b);assert.equal(new Set(a).size,4);
   const xy=E.pca2(Z,n,D);assert.equal(xy.length,2*n);assert.ok(xy.every(Number.isFinite));
+});
+
+test('shape names: hand-labelled plates keep their label, turned or mirrored too', ()=>{
+  const rows=['v1','v2-random','v2-showpieces'].flatMap(f=>fs.readFileSync(new URL(`../data/labels-claude-${f}.csv`,import.meta.url),'utf8').trim().split('\n').slice(1).map(l=>l.split(',')));
+  assert.equal(new Set(rows.map(r=>r[0])).size,rows.length,'no plate labelled twice');
+  for(let i=0;i<rows.length;i+=9){const [n,label]=rows[i],s=E.fracSource(1,+n),an=E.analyse(s);
+    for(const d of [0,1]){const p=E.plan(s,d);assert.deepEqual(E.familyPair(an,E.shape(p,E.paint(p))),[label,null,'eye'],`1/${n} facing ${d}`)}}
+});
+
+test('shape names: DINOv3 names are used for 1/n only, and every one is a 4-fold loop', ()=>{
+  const seen=[];
+  for(let n=1001;n<4001;n+=2){const a=E.analyse(E.fracSource(1,n));if(a.kind!=='4')continue;const q=E.plan(E.fracSource(1,n),0),t=E.shape(q,E.paint(q));if(t.size<14)continue;
+    seen.push(E.familyPair(a,t,n)[2]);assert.notEqual(E.familyPair(a,t)[2],'dino')}
+  assert.ok(seen.length>100&&seen.every(h=>h==='dino'||h==='eye'));
+});
+
+test('shape names: unfamiliar shapes fall back to the rules, and close calls name a runner-up', ()=>{
+  const an={kind:'4'},odd={hole:.9,holes:.9,depth:.01,massDepth:.9,mirror:0,twist:.9,fill:.01,intricacy:90,size:9000,desc:new Array(30).fill(1)};
+  assert.deepEqual(E.familyPair(an,odd),[E.ruleFamily(an,odd),null,'rules']);
+  let close=0,sure=0;for(let n=1001;n<2601;n+=2){const s=E.fracSource(1,n),a=E.analyse(s);if(a.kind!=='4')continue;const p=E.plan(s,0),[f,alt,how]=E.familyPair(a,E.shape(p,E.paint(p)));
+    if(how==='model'){alt?close++:sure++;assert.notEqual(f,alt);assert.ok(E.SHAPES.includes(f))}}
+  assert.ok(close>5&&sure>5,`${close} close, ${sure} sure`);
 });

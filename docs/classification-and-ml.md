@@ -22,21 +22,39 @@ The 80th percentile (rather than the maximum) stops single stray squares from hi
 
 ## Shape families
 
-Rules, applied in order:
+A plate that drifts is a **frieze**, one under 14 squares wide is a **seed**, and a 2-fold loop is a **knot**. A 4-fold loop gets one of seven names: cross, ringed cross, pinwheel, ring, pierced wheel, rosette or disc. `familyPair()` in `js/engine.js` picks it from the first of these that applies:
 
-1. Frieze if the plate drifts (0° net turn). Seed if under 14 squares wide. Knot if 2-fold.
-2. For 4-fold loops, **deep arms** means `depth < 0.5`, or `depth < 0.66` and `massDepth < 0.34`. Deep-armed plates are:
-   - **Pinwheel** if `twist > 0.22`
-   - else **Ringed cross** if `hole > 0.03`
-   - else **Cross**
-3. Otherwise:
-   - **Ring** if `hole > 0.08`
-   - **Pinwheel** if `twist > 0.23`
-   - **Pierced wheel** if `holes > 0.09` or `hole > 0.025`
-   - **Rosette** if `massDepth < 0.45`
-   - else **Disc**
+1. **By eye.** 368 plates carry a hand label (`data/labels-claude-*.csv`), and keep it. Turned or mirrored copies count as the same plate.
+2. **DINOv3.** Every other 1/n with n up to 30,001 (1,141 plates) was named offline by a classifier on top of [DINOv3](https://github.com/facebookresearch/dinov3), Meta's pretrained image model. The names are in `js/shape-names.js` (7 KB); the model itself isn't shipped.
+3. **The small model.** Bred plates, other fractions and larger n are named in the page, from the measurements above, by a model taught by the labels and by DINOv3's confident names (`js/shape-model.js`, 56 KB).
+4. **The rules** below, for a plate unlike any labelled one.
 
-The pinwheel cut-offs were set against hand labels (see *Twist* below); the rest were tuned by eye against the integers in the paper's Figures 16–21. They are judgement calls, not ground truth. Several of the paper's "crosses" have curling arms and come out as pinwheels, and 1/18439 (which the paper likens to a Celtic cross) is a disc pierced by four holes, so it reads as a pierced wheel.
+When the best two names score close together, the page says "Close call" and gives the runner-up.
+
+| On random plates not used in training | Agrees with the labels | Right name in its top two | Right when sure |
+|---|---:|---:|---:|
+| Rules | 56.7% | | |
+| Small model, hand labels only | 60.1% | 80.4% | |
+| Small model, taught by DINOv3 | 65.6% | 82.9% | 83% (sure on 54%) |
+| DINOv3 | 73.5% | 88.8% | 85% (sure on 63%) |
+
+All 368 labels are one labeller's judgement (Claude's), so these figures say how well the names match that eye, not how right they are. Rings are easiest. Rosettes are hardest: in a cross-validated check, DINOv3 found 93% of rings but only 39% of rosettes.
+
+### The rules
+
+**Deep arms** means `depth < 0.5`, or `depth < 0.66` and `massDepth < 0.34`. Deep-armed plates are:
+
+- **Pinwheel** if `twist > 0.22`
+- else **Ringed cross** if `hole > 0.03`
+- else **Cross**
+
+Otherwise:
+
+- **Ring** if `hole > 0.08`
+- **Pinwheel** if `twist > 0.23`
+- **Pierced wheel** if `holes > 0.09` or `hole > 0.025`
+- **Rosette** if `massDepth < 0.45`
+- else **Disc**
 
 ## The five grid axes
 
@@ -191,6 +209,27 @@ The measurements are the ones the rules decide on (see *Shape families* above), 
 - **Discs and rosettes blur together.** The rules split 19 discs between wheels and rosettes, and called 9 rosettes crosses.
 - **Re-tuning barely helps on unseen labels.** Tuned on all 210, the thresholds reach 61%, but only by folding most crosses and rosettes into pinwheels and discs. On held-out halves the gain is three points, so the page keeps the current thresholds.
 - **A learned classifier does better** (57%), but with one labeller and 210 plates it is not yet worth replacing rules that can be explained. More labels, from more people, would settle it.
+
+The figures in this table and the next section come from that first set. It was drawn evenly from the rules' own families, which over-represents the rules' mistakes, so it understates the rules and flatters other methods. The next section corrects this.
+
+### More labels, and a fairer test (28 December 2026)
+
+Two more files: [`labels-claude-v2-random.csv`](../data/labels-claude-v2-random.csv) (120 random 4-fold plates, n from 1,001 to 60,000, labelled without seeing any names) and [`labels-claude-v2-showpieces.csv`](../data/labels-claude-v2-showpieces.csv) (38 plates from the paper, atlas and gallery; some rule names had been seen, so these only train, and are never used for scoring).
+
+- **A warning about the first set.** A small model trained on the first 210 labels scored about 63% on them by cross-validation, against 51% for the rules. On the 120 random plates it scored 53%, against 57% for the rules. It was not used.
+- **DINOv3 and SigLIP 2.** Tested on the first set, neither beat the page's own measurements. Trained on all 368 labels and scored on held-out random plates ([`research/embeddings.py`](../research/embeddings.py)), both do:
+
+| Input to the classifier | Agreement | Against the measurements (95% interval) |
+|---|---:|---:|
+| The page's measurements | 59.2% | |
+| SigLIP 2, base | 67.9% | +8.8 points (+2.9 to +15.0) |
+| DINOv3, small | 71.5% | +12.3 points (+5.6 to +19.2) |
+| Measurements + SigLIP 2 | 66.2% | +7.1 points (+2.5 to +11.7) |
+| Measurements + DINOv3 | 67.5% | +8.3 points (+3.5 to +13.8) |
+
+[`research/shape-model.py`](../research/shape-model.py) builds the shipped names, with DINOv3 settings that were compared on the same random plates (so its 73.5% is slightly flattering).
+
+The DINO Materials are used under Meta's [DINOv3 License](https://ai.meta.com/resources/models-and-libraries/dinov3-license/); none are included in this repo.
 
 ### Twist (23 December 2026)
 

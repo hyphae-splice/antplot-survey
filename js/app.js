@@ -1,5 +1,5 @@
 // Antplot explorer: the page's interface. The engine (pure functions) lives in engine.js.
-import {DX,DY,CAP,MAXSTEPS,odd,gcd,fracSource,analyse,advance,fresh,plan,paint,shape,FAM,FAMNOTE,family,symCat,SYM,complexity,
+import {DX,DY,CAP,MAXSTEPS,odd,gcd,fracSource,analyse,advance,fresh,plan,paint,shape,FAM,FAMNOTE,familyPair,symCat,SYM,complexity,
   langtonBits,parseBits,dist2,rng,bitFeat,solveLin,stdz,ridgeFit,softmaxTrain,msd,
   mate,quickKind,orderOfTwoIsOdd,primesUpTo,HASSE,encodeState,decodeState,silhouetteGrid,maskSim,blur3,shapeScore,uniqRaw,kmeans,pca2} from './engine.js';
 import {GLYPH,ATLAS,PICKS,GROUPS} from './content.js';
@@ -120,6 +120,9 @@ function msg(t){$('msg').hidden=!t;$('msg').textContent=t||''}
 
 let curMeta=null,curLabel=null;
 function fillDl(el,rows){el.innerHTML='';for(const [k,v] of rows){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;el.append(dt,dd)}}
+const oneOver=key=>+(/^1\/(\d+)$/.exec(key||'')||[])[1]||0;   // '1/n' → n
+// how sure the shape name is, in a few words
+const howNamed=(an,alt,how)=>an.kind!=='4'?'':how==='eye'?'Named by eye':alt?'Close call: could also be '+FAM[alt].toLowerCase():how==='dino'?'Named by DINOv3, an image model':how==='rules'?'Unlike the labelled plates, so named by rule':'';
 const rarer=r=>'rarer than '+Math.min(99,r.uniqP)+'% of this scan';
 function show(src,label,meta){
   stopAnim();curKey=meta&&meta.key||null;shareSrc=meta&&meta.share||null;$('linkout').hidden=true;curMeta=meta||null;curLabel=label instanceof Node?label.cloneNode(true):label;
@@ -128,12 +131,13 @@ function show(src,label,meta){
   p.cells=paint(p);cur=p;off.width=p.W;off.height=p.H;recolor();
   $('tag').innerHTML='';$('tag').append(label);
   msg(src.trunc?'Period longer than '+fmt(CAP)+' bits: showing a prefix only':'');
-  const an=p.an;curShape=null;let fam=an.kind==='finite'?'scatter':null;
+  const an=p.an;curShape=null;let fam=an.kind==='finite'?'scatter':null,alt=null,how=null;
   if(an.kind!=='finite'&&p.W*p.H<6e6){
     const mp=an.kind==='line'?plan(src,d0,2):p,mc=an.kind==='line'?paint(mp):p.cells;
-    curShape=shape(mp,mc);fam=family(an,curShape);
+    curShape=shape(mp,mc);[fam,alt,how]=familyPair(an,curShape,oneOver(curKey));
   }
-  $('kind').textContent=FAM[fam]||'–';cv.setAttribute('aria-label','Antplot of '+$('tag').textContent+(fam?', '+(FAM[fam]||'').toLowerCase():'')+', '+p.W+' by '+p.H+' squares');$('ksub').textContent=FAMNOTE[fam]||'';$('ktip').hidden=!FAMNOTE[fam];
+  $('kind').textContent=FAM[fam]||'–';$('kalt').textContent=howNamed(an,alt,how);
+  cv.setAttribute('aria-label','Antplot of '+$('tag').textContent+(fam?', '+(FAM[fam]||'').toLowerCase():'')+', '+p.W+' by '+p.H+' squares');$('ksub').textContent=FAMNOTE[fam]||'';$('ktip').hidden=!FAMNOTE[fam];
   // the short list, then everything else under "More measurements"
   const rows=[],more=[];
   if(an.P)rows.push(['Symmetry',curShape?SYM[symCat(an,curShape)]:'—']);
@@ -207,7 +211,7 @@ function matches(n,want){
   const src=fracSource(1,n),an=analyse(src);
   if(!want.startsWith('f:'))return an.kind===want;
   if(an.kind!=='4'&&an.kind!=='2')return false;
-  const p=plan(src,0);if(p.W*p.H>4e6)return false;return family(an,shape(p,paint(p)))===want.slice(2);
+  const p=plan(src,0);if(p.W*p.H>4e6)return false;return familyPair(an,shape(p,paint(p)),odd(n))[0]===want.slice(2);
 }
 async function seek(){
   const id=++mainJob,want=$('seekf').value;let n=odd(+$('n').value||1)+2,tried=0;
@@ -288,8 +292,8 @@ function record(p,q){
   const src=fracSource(p,q),an=analyse(src,2);
   if(an.kind==='finite')return null;
   const pl=plan(src,0,2);if(pl.W*pl.H>8e6)return null;
-  const cells=paint(pl),s=shape(pl,cells),fam=family(an,s);
-  return {p,q,key:fracLabel(p,q),src,an,s,fam,sym:symCat(an,s),size:Math.max(pl.W,pl.H),cx:complexity(an,s),thumb:thumbCanvas(cells,pl.W,pl.H,96)};
+  const cells=paint(pl),s=shape(pl,cells),[fam,alt,how]=familyPair(an,s,p===1?q:0);
+  return {p,q,key:fracLabel(p,q),src,an,s,fam,alt,how,sym:symCat(an,s),size:Math.max(pl.W,pl.H),cx:complexity(an,s),thumb:thumbCanvas(cells,pl.W,pl.H,96)};
 }
 function quint(key,qkey){const v=cat.map(r=>r[key]).sort((a,b)=>a-b);const cut=[.2,.4,.6,.8].map(f=>v[Math.floor(f*(v.length-1))]);for(const r of cat){let q=0;while(q<4&&r[key]>cut[q])q++;r[qkey]=q}}
 const zOf=d=>d.map((v,i)=>(v-ZS.mu[i])/(ZS.sd[i]||1));
@@ -387,7 +391,7 @@ function detail(r){
   const d=document.createElement('div');d.className='pd';const big=document.createElement('canvas');big.width=big.height=380;
   const p=plan(r.src,0,2);big.getContext('2d').drawImage(thumbCanvas(paint(p),p.W,p.H,380),0,0);
   const t=document.createElement('div'),k=document.createElement('div');k.className='kind';k.textContent=r.key+' · '+FAM[r.fam];
-  const dl=document.createElement('dl');fillDl(dl,[['Symmetry',SYM[r.sym]],['Width',fmt(r.size)+' squares'],['Complexity',r.cx.toFixed(1)],['Uniqueness',rarer(r)]]);
+  const dl=document.createElement('dl');fillDl(dl,[...(howNamed(r.an,r.alt,r.how)?[['Shape name',howNamed(r.an,r.alt,r.how)]]:[]),['Symmetry',SYM[r.sym]],['Width',fmt(r.size)+' squares'],['Complexity',r.cx.toFixed(1)],['Uniqueness',rarer(r)]]);
   const row=document.createElement('div');row.className='row';
   const mk=(txt,f,c)=>{const b=document.createElement('button');b.textContent=txt;if(c)b.className=c;b.onclick=f;row.append(b)};
   mk('Open plate',()=>tapRec(r,false),'pri');mk('Weave it',()=>tapRec(r,true));mk('Close',closeDetail);
@@ -727,21 +731,21 @@ function labNext(){
   const p=plan(labCur.src,0,2);g.drawImage(thumbCanvas(paint(p),p.W,p.H,320),0,0);$('labq').textContent=labCur.key;c.setAttribute('aria-label','Plate '+labCur.key+' to label');
 }
 function labPick(f){if(!labCur)return;const r=labCur;labels[r.key]={you:f,rule:r.fam,size:r.size,mirror:+r.s.mirror.toFixed(3),twist:+r.s.twist.toFixed(3),depth:+r.s.depth.toFixed(3),hole:+r.s.hole.toFixed(4),holes:+r.s.holes.toFixed(4)};labHist.push(r);saveLabels();
-  $('labfb').textContent=f?'You: '+FAM[f]+' · rules: '+FAM[r.fam]+(f===r.fam?' ✓':' ✗'):'Skipped';labNext();labReport()}
+  $('labfb').textContent=f?'You: '+FAM[f]+' · page: '+FAM[r.fam]+(f===r.fam?' ✓':' ✗'):'Skipped';labNext();labReport()}
 function labReport(){
   const L=Object.entries(labels).filter(([,v])=>v.you);const out=$('labout');out.innerHTML='';if(!L.length){out.textContent='No labels yet.';return}
   const agree=L.filter(([,v])=>v.you===v.rule).length;
-  const h=document.createElement('p');h.style.margin='0';h.textContent=`${L.length} labelled · the rules agree with you on ${agree} (${Math.round(100*agree/L.length)}%).`;out.append(h);
+  const h=document.createElement('p');h.style.margin='0';h.textContent=`${L.length} labelled · the page agrees with you on ${agree} (${Math.round(100*agree/L.length)}%).`;out.append(h);
   const conf={};for(const [,v] of L)if(v.you!==v.rule){const k=v.you+'|'+v.rule;conf[k]=(conf[k]||0)+1}
   const top=Object.entries(conf).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  if(top.length){const t=document.createElement('table');t.innerHTML='<thead><tr><th>You said</th><th>Rules said</th><th class="num">Times</th></tr></thead><tbody></tbody>';
+  if(top.length){const t=document.createElement('table');t.innerHTML='<thead><tr><th>You said</th><th>Page said</th><th class="num">Times</th></tr></thead><tbody></tbody>';
     for(const [k,n] of top){const [a,b]=k.split('|'),tr=document.createElement('tr');for(const [v,c] of [[FAM[a],''],[FAM[b],''],[n,'num']]){const td=document.createElement('td');td.textContent=v;if(c)td.className=c;tr.append(td)}t.tBodies[0].append(tr)}out.append(t)}
 }
 $('labbtns').onclick=e=>{const b=e.target.closest('button');if(b)labPick(b.dataset.f)};
 $('labskip').onclick=()=>labPick(null);
 $('labundo').onclick=()=>{const r=labHist.pop();if(!r)return;delete labels[r.key];saveLabels();if(labCur)labQueue.unshift(labCur);labCur=null;labQueue.unshift(r);labNext();labReport();$('labfb').textContent='Undone'};
 $('labcsv').onclick=()=>{const L=Object.entries(labels).filter(([,v])=>v.you);if(!L.length)return msg('No labels to download yet');
-  const csv='fraction,your_label,rule_label,width,mirror,depth,centre_hole,holes,twist\n'+L.map(([k,v])=>[k,v.you,v.rule,v.size,v.mirror,v.depth,v.hole,v.holes,v.twist??''].join(',')).join('\n')+'\n';saveFile('antplot-labels.csv',csv)};
+  const csv='fraction,your_label,page_label,width,mirror,depth,centre_hole,holes,twist\n'+L.map(([k,v])=>[k,v.you,v.rule,v.size,v.mirror,v.depth,v.hole,v.holes,v.twist??''].join(',')).join('\n')+'\n';saveFile('antplot-labels.csv',csv)};
 $('labclear').onclick=()=>{if(!labClearArm){labClearArm=true;$('labclear').textContent='Press again to clear';setTimeout(()=>{labClearArm=false;$('labclear').textContent='Clear my labels'},3000);return}
   labels={};labHist=[];saveLabels();labClearArm=false;$('labclear').textContent='Clear my labels';labRefill();labNext();labReport()};
 $('labbox').addEventListener('toggle',()=>{if($('labbox').open){if(!labCur)labNext();labReport()}});

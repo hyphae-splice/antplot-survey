@@ -39,7 +39,7 @@ In 1/n mode:
 
 ### Plate details
 
-The panel names the plate's **shape family**, then lists its symmetry, size, the length of its repeat and the first 200 bits.
+The panel names the plate's **shape family** and says how it was named: by eye, by DINOv3 (an image model run offline), or as a close call with its runner-up. It then lists its symmetry, size, the length of its repeat and the first 200 bits.
 
 *More measurements* adds the turn per repeat, twist (0 is mirror-true; above 0.22 counts as twisted), complexity, uniqueness (if the plate is in the current scan), and the width guessed from the bits alone next to the real width.
 
@@ -117,9 +117,9 @@ The scans run in a background thread and start the first time you open this fold
 Open **Label plates by eye**.
 
 - A plate from the Explore scan appears; choose its family with the buttons or the number keys 1–8. *Not sure* skips it, and *Undo* steps back.
-- The rules' answer appears only after you choose, so it can't sway you.
-- The panel reports how often the rules agree with you and your most common disagreements.
-- Labels stay in your browser. *Download labels CSV* saves them, with the measurements behind each rule decision. *Clear my labels* (press twice) starts again.
+- The page's name appears only after you choose, so it can't sway you.
+- The panel reports how often the page agrees with you and your most common disagreements.
+- Labels stay in your browser. *Download labels CSV* saves them, with the plate's measurements. *Clear my labels* (press twice) starts again.
 
 ## Gallery, and Symbols and weaving
 
