@@ -23,13 +23,13 @@ The idea comes from Mark Agate, *Antplot: Visualising Long Binary Strings Using 
 
 ## What you can do
 
-- **Stage:** plot 1/n, any fraction p/q, Langton's ant itself, factorials n!, π and e (up to 300,000 bits), random bits, or your own binary or hex digits. Pan, zoom, pinch, or trace the ant step by step.
+- **Plate:** watch the ant draw it, then plot 1/n, any fraction p/q, Langton's ant itself, factorials n!, π and e (up to 300,000 bits), random bits, or your own binary or hex digits. Pan, zoom, pinch.
 - **Views:** granite pixels, a numbered pattern chart, or a woven repeat (straight, half-drop, brick, mirror, turned). Five palettes, including Blackwork and Assisi red.
 - **Downloads and links:** PNG and SVG of the whole plate in the current view, and links that reopen a plate with its view, palette, start direction and weave settings. Links carry bred children too.
 - **Flipbook:** step through n automatically, optionally showing only 4-fold loops or one shape family.
-- **Classification grid:** scan a run of 1/n, p/n or k/n and sort the plates on any two of shape, symmetry, size, complexity, uniqueness and learned cluster. Label plates by eye to measure the shape rules against your own judgement, and download the labels as CSV.
+- **Explore:** scan a run of 1/n, p/n or k/n and sort the plates on any two of shape, symmetry, size, complexity, uniqueness and learned cluster. Label plates by eye to measure the shape rules against your own judgement, and download the labels as CSV.
 - **Lines and loops:** classify every odd denominator up to 250,000 in a background thread, chart how the mix of friezes, 2-fold and 4-fold loops changes, compare primes with Hasse's 7/24, and download the results as CSV.
-- **Breeding lab:** cross two plates' repeating bits (splice, shuffle, blocks, XOR, plus mutation), keep favourites, and evolve them over generations. Children can be forced to keep 4-fold symmetry, and aimed at a target width (screened by the width model) or a target shape: any atlas symbol, or the plate on the stage. *Evolve 10 generations* runs shape selection automatically.
+- **Breed:** cross two plates' repeating bits (splice, shuffle, blocks, XOR, plus mutation), keep favourites, and evolve them over generations. Children can be forced to keep 4-fold symmetry, and aimed at a target width (screened by the width model) or a target shape: any atlas symbol, or the current plate. *Evolve 10 generations* runs shape selection automatically.
 - **Pattern intelligence:** look-alike search, a k-means cluster map, and two models that predict width and shape from the bits alone, scored by five-fold cross-validation, all in the browser.
 - **Symbols and weaving:** twelve ancient crosses, knots and wheels, each paired with the antplot family that echoes it, and **Stitch and weave**: seven grid-based textile traditions, from blackwork to Jacquard punched cards, each linked to a matching view.
 - **Gallery:** the curator's picks, and every integer labelled in the paper's figures.

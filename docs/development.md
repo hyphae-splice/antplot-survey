@@ -93,7 +93,10 @@ The smoke test covers:
 - six real downloads and the survey CSV
 - share links, including old links and a bred child's link
 - shape-steered breeding and the survey worker
-- tips, section links, both themes, and the phone layout (no sideways scrolling, the grid stacked)
+- the opening animation, and that reduced motion skips it
+- the plate panel fitting the first screen, on desktop and phone
+- text contrast of at least 4.5 for everything visible, in both themes
+- tips, section links, and the phone layout (no sideways scrolling, the grid stacked)
 
 If you change a shape-family rule on purpose, update the expected families in `tests/engine.test.js` and say so in the pull request.
 

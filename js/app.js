@@ -51,7 +51,7 @@ let curKey=null,cur=null,view={s:1,tx:0,ty:0},pal=PALS[0],vmode='px',d0=0,mode='
 try{store=JSON.parse(localStorage.getItem('antplot2')||'{}')}catch(e){}
 function save(){try{localStorage.setItem('antplot2',JSON.stringify({d0,pal:pal.k,vmode,relief:$('relief').checked}))}catch(e){}}
 function size(){const r=stage.getBoundingClientRect(),k=devicePixelRatio||1;cv.width=Math.round(r.width*k);cv.height=Math.round(r.height*k);draw()}
-function fit(){if(!cur)return;const r=stage.getBoundingClientRect();if(vmode==='weave'){if(!wv.st)buildWeave();let s=Math.min(r.width,r.height)/(Math.max(wv.SW,wv.SH)*2.2);if(s>1)s=Math.floor(s);view={s,tx:r.width/2-wv.SW*s/2,ty:r.height/2-wv.SH*s/2};return draw()}let s=Math.min(r.width/cur.W,(r.height-80)/cur.H)*.9;if(s>1)s=Math.floor(s);view={s,tx:(r.width-cur.W*s)/2,ty:(r.height-cur.H*s)/2+26};draw()}
+function fit(){if(!cur)return;const r=stage.getBoundingClientRect();if(vmode==='weave'){if(!wv.st)buildWeave();let s=Math.min(r.width,r.height)/(Math.max(wv.SW,wv.SH)*2.2);if(s>1)s=Math.floor(s);view={s,tx:r.width/2-wv.SW*s/2,ty:r.height/2-wv.SH*s/2};return draw()}let s=Math.min(r.width/cur.W,(r.height-80)/cur.H)*.94;const k=devicePixelRatio||1;if(s>1)s=Math.floor(s*k)/k;view={s,tx:(r.width-cur.W*s)/2,ty:(r.height-cur.H*s)/2+26};draw()}
 function stageBg(){return vmode==='chart'?'#fbfaf6':vmode==='weave'?pal.fab:pal.bg}
 function recolor(){if(!cur)return;octx.putImageData(colorize(cur.cells,cur.W,cur.H,pal),0,0);wv.st=null}
 function draw(){const k=devicePixelRatio||1;stage.classList.toggle('light',vmode==='chart'||pal.light);paintScene(ctx,k,cv.width/k,cv.height/k,view,true)}
@@ -119,6 +119,8 @@ const ro=new ResizeObserver(()=>{size();fit()});ro.observe(stage);
 function msg(t){$('msg').hidden=!t;$('msg').textContent=t||''}
 
 let curMeta=null,curLabel=null;
+function fillDl(el,rows){el.innerHTML='';for(const [k,v] of rows){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;el.append(dt,dd)}}
+const rarer=r=>'rarer than '+Math.min(99,r.uniqP)+'% of this scan';
 function show(src,label,meta){
   stopAnim();curKey=meta&&meta.key||null;shareSrc=meta&&meta.share||null;$('linkout').hidden=true;curMeta=meta||null;curLabel=label instanceof Node?label.cloneNode(true):label;
   const p=plan(src,d0);
@@ -132,17 +134,17 @@ function show(src,label,meta){
     curShape=shape(mp,mc);fam=family(an,curShape);
   }
   $('kind').textContent=FAM[fam]||'–';cv.setAttribute('aria-label','Antplot of '+$('tag').textContent+(fam?', '+(FAM[fam]||'').toLowerCase():'')+', '+p.W+' by '+p.H+' squares');$('ksub').textContent=FAMNOTE[fam]||'';$('ktip').hidden=!FAMNOTE[fam];
-  const rows=[];
-  if(an.P){rows.push(['Symmetry',curShape?SYM[symCat(an,curShape)]:'—'],['Period',fmt(an.P)+' bits'],['Turn per repeat',['0°','90° right','180°','90° left'][an.h]+(an.kind==='line'?', drift '+an.dx+', '+an.dy:'')]);
-    if(curShape){rows.push(['Twist',curShape.twist.toFixed(2)+(curShape.twist>0.22?' (twisted)':curShape.twist<0.15?' (mirror-true)':'')],['Complexity',complexity(an,curShape).toFixed(1)]);
-      const rec=meta&&meta.key&&catIndex.get(meta.key);if(rec)rows.push(['Uniqueness',rec.uniqP+'th percentile of the grid']);
-      if(model&&src.per&&an.kind!=='line'&&src.per.length<200000){const pw=model.width(src.per);let t='width ≈ '+Math.round(pw)+' (actual '+Math.max(p.W,p.H)+')';
-        if(model.fam&&an.kind==='4'){const pf=model.fam(src.per),i=pf.indexOf(Math.max(...pf)),g=model.cls[i];t+='; shape guess '+FAM[g]+(g===fam?' ✓':' ✗')+' (unreliable)'}rows.push(['Guess from bits alone',t])}}}
+  // the short list, then everything else under "More measurements"
+  const rows=[],more=[];
+  if(an.P)rows.push(['Symmetry',curShape?SYM[symCat(an,curShape)]:'—']);
+  rows.push(['Size',fmt(p.W)+' × '+fmt(p.H)+' squares']);
+  if(an.P){rows.push(['Repeat',fmt(an.P)+' bits']);
+    more.push(['Turn per repeat',['0°','90° right','180°','90° left'][an.h]+(an.kind==='line'?', drift '+an.dx+', '+an.dy:'')]);
+    if(curShape){more.push(['Twist',curShape.twist.toFixed(2)+(curShape.twist>0.22?' (twisted)':curShape.twist<0.15?' (mirror-true)':'')],['Complexity',complexity(an,curShape).toFixed(1)]);
+      const rec=meta&&meta.key&&catIndex.get(meta.key);if(rec&&rec.uniqP!=null)more.push(['Uniqueness',rarer(rec)]);
+      if(model&&src.per&&an.kind!=='line'&&src.per.length<200000)more.push(['Width guessed from bits','≈ '+Math.round(model.width(src.per))+' (actual '+Math.max(p.W,p.H)+')'])}}
   else if(src.pre.length)rows.push(['Length',fmt(src.pre.length)+' bits']);
-  let a=0,b=0;for(const v of p.cells){if(v===2)a++;else if(v===1)b++}
-  rows.push(['Extent',fmt(p.W)+' × '+fmt(p.H)+' squares'],['Stitches',fmt(a)+' dark · '+fmt(b)+' light'],
-    ['On 14-count Aida',(p.W/14).toFixed(1)+' × '+(p.H/14).toFixed(1)+' in ('+(p.W/14*2.54).toFixed(1)+' × '+(p.H/14*2.54).toFixed(1)+' cm)']);
-  $('info').innerHTML='';for(const [k,v] of rows){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;$('info').append(dt,dd)}
+  fillDl($('info'),rows);fillDl($('info2'),more);$('measbox').hidden=!more.length;
   const bb=src.per||src.pre;let s='';for(let i=0;i<Math.min(bb.length,200);i++)s+=bb[i];
   $('bits').textContent=(src.per?(src.pre.length?'…then repeating: ':'repeating: '):'')+s+(bb.length>200?'…':'');
   fit();updateHash();
@@ -164,18 +166,21 @@ stage.addEventListener('dblclick',fit);
 const mid=()=>{const r=stage.getBoundingClientRect();return [r.width/2,r.height/2]};
 $('zin').onclick=()=>zoomAt(1.4,...mid());$('zout').onclick=()=>zoomAt(1/1.4,...mid());$('zfit').onclick=fit;
 
-/* trace */
-function stopAnim(){if(anim){cancelAnimationFrame(anim.raf);anim=null;if(cur){cur.cells=paint(cur);recolor();draw()}}$('trace').textContent='▶ Trace the ant'}
-$('trace').onclick=()=>{
-  if(!cur)return;if(anim){stopAnim();return}
-  const st=fresh(cur.d0),per=Math.max(1,Math.ceil(cur.steps/+$('speed').value));
-  cur.cells.fill(0);$('trace').textContent='■ Stop';anim={};
-  const tick=()=>{advance(cur.src,st,per,cur.cells,cur.W,cur.ox,cur.oy);recolor();draw();
-    if(st.i<cur.steps)anim.raf=requestAnimationFrame(tick);else{anim=null;$('trace').textContent='▶ Trace the ant'}};
-  tick();
-};
+/* trace: progress follows the clock, so every plate takes about the same time whatever its length */
+function endAnim(){const a=anim;anim=null;$('trace').textContent='▶ Trace the ant';$('skip').hidden=true;if(a&&a.done)a.done()}
+function stopAnim(){if(!anim)return;cancelAnimationFrame(anim.raf);if(cur){cur.cells=paint(cur);recolor();draw()}endAnim()}
+function traceAnt(ms,done){
+  if(!cur)return done&&done();stopAnim();
+  const st=fresh(cur.d0);cur.cells.fill(0);$('trace').textContent='■ Stop';$('skip').hidden=false;anim={done};const t0=performance.now();
+  const tick=()=>{const u=Math.min(1,(performance.now()-t0)/ms),want=Math.ceil(cur.steps*u*u*(3-2*u));
+    if(want>st.i){advance(cur.src,st,want-st.i,cur.cells,cur.W,cur.ox,cur.oy);recolor();draw()}
+    if(st.i<cur.steps)anim.raf=requestAnimationFrame(tick);else endAnim()};
+  recolor();draw();anim.raf=requestAnimationFrame(tick);
+}
+$('trace').onclick=()=>{if(anim)stopAnim();else if(cur)traceAnt(+$('speed').value)};
+$('skip').onclick=stopAnim;
 $('copyimg').onclick=async()=>{
-  try{const blob=await new Promise(r=>cv.toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);msg('Image copied');setTimeout(()=>msg(''),1500)}
+  stopAnim();try{const blob=await new Promise(r=>cv.toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);msg('Image copied');setTimeout(()=>msg(''),1500)}
   catch(e){msg('Copying images is not allowed here; take a screenshot instead');setTimeout(()=>msg(''),2500)}
 };
 
@@ -189,13 +194,13 @@ async function copyLink(state){
   if(!state){msg('This plate has no repeat to put in a link: Langton’s ant, factorials, π, e and random bits are not shareable');setTimeout(()=>msg(''),3000);return}
   const url=shareBase()+'#'+state;
   try{await navigator.clipboard.writeText(url);msg('Link copied');setTimeout(()=>msg(''),1800)}
-  catch(e){const o=$('linkout');o.value=url;o.hidden=false;o.focus();o.select();msg('Copy the link from the box under the button')}
+  catch(e){const o=$('linkout');o.value=url;o.hidden=false;o.focus();o.select();msg('Copy the link from the box under Save or share')}
 }
 $('copylink').onclick=()=>copyLink(shareState());
-function recip(n){n=Math.max(1,Math.floor(+n)||1);$('n').value=n;const m=odd(n);
+function recip(n){if(mode!=='recip')setMode('recip',false);n=Math.max(1,Math.floor(+n)||1);$('n').value=n;const m=odd(n);
   const lab=document.createDocumentFragment();lab.append('1/'+n);if(m!==n){const sm=document.createElement('small');sm.textContent='same plate as 1/'+m;lab.append(sm)}
   show(fracSource(1,n),lab,{key:'1/'+m,share:{n}})}
-function stepOdd(dir){if(playing)flip();let n=odd(+$('n').value||1)+2*dir;if(n<1)n=1;recip(n)}
+function stepOdd(dir){if(playing)flip();else ++mainJob;let n=odd(+$('n').value||1)+2*dir;if(n<1)n=1;recip(n)}
 const SEEK=[['4','Any 4-fold loop'],['2','Any 2-fold loop'],['line','Frieze (line)'],...['cross','ringcross','pinwheel','ring','wheel','star','disc'].map(f=>['f:'+f,FAM[f]])];
 $('seekf').innerHTML=SEEK.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
 function matches(n,want){
@@ -228,7 +233,7 @@ async function run(){
 function press(group,el){for(const x of group.children)x.setAttribute('aria-pressed',x===el)}
 function setMode(m,go=true){mode=m;press($('tabs'),[...$('tabs').children].find(b=>b.dataset.m===m));for(const s of document.querySelectorAll('.mode'))s.hidden=s.dataset.m!==m;if(go)run()}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
-$('dirs').onclick=e=>{const b=e.target.closest('button');if(!b)return;d0=+b.dataset.d;press($('dirs'),b);save();if(cur)reshow(false);updateHash()};
+$('dirs').onclick=e=>{const b=e.target.closest('button');if(!b)return;d0=+b.dataset.d;press($('dirs'),b);save();stopAnim();if(cur)reshow(false);updateHash()};
 function reshow(keepView){if(!cur||anim)return;const v={...view};show(cur.src,typeof curLabel==='string'?curLabel:curLabel.cloneNode(true),curMeta);if(keepView){view=v;draw()}}
 $('pals').innerHTML=PALS.map(p=>`<button data-p="${p.k}">${p.name}</button>`).join('');
 function setPal(k){pal=PALS.find(p=>p.k===k)||PALS[0];queueMicrotask(updateHash);press($('pals'),[...$('pals').children].find(b=>b.dataset.p===pal.k));recolor();draw();save()}
@@ -247,22 +252,22 @@ addEventListener('keydown',e=>{
   if(mode==='recip'&&(k==='ArrowRight'||k==='ArrowLeft')){e.preventDefault();if(e.shiftKey&&k==='ArrowRight')seek();else stepOdd(k==='ArrowRight'?1:-1)}
   if(mode==='fact'&&(k==='ArrowRight'||k==='ArrowLeft')){e.preventDefault();(k==='ArrowRight'?$('fnext'):$('fprev')).click()}
 });
-function open(n){if(mode!=='recip')setMode('recip',false);recip(n);$('stage-sec').scrollIntoView({behavior:'smooth',block:'start'})}
-function openFrac(p,q){if(p===1)return open(q);setMode('frac',false);$('fp').value=p;$('fq').value=q;run();$('stage-sec').scrollIntoView({behavior:'smooth',block:'start'})}
+const toPlate=()=>$('stage-sec').scrollIntoView({behavior:'smooth',block:'start'});
+function open(n){if(mode!=='recip')setMode('recip',false);recip(n);toPlate()}
+function openFrac(p,q){if(p===1)return open(q);setMode('frac',false);$('fp').value=p;$('fq').value=q;run();toPlate()}
 
 /* ================= thumbnails (lazy queue) ================= */
-const queue=[];let qbusy=false;
-function plate(n,label,note){
-  const b=document.createElement('button');b.className='th';b.title='Open 1/'+n+' on the stage';
-  const c=document.createElement('canvas');c.width=c.height=144;const g=c.getContext('2d');g.fillStyle='#2c5263';g.fillRect(0,0,144,144);b.append(c);
+const queue=[];
+function plate(n,label,note,cls='th',px=144){
+  const b=document.createElement('button');b.className=cls;b.title='Open 1/'+n;
+  const c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d');g.fillStyle='#2c5263';g.fillRect(0,0,px,px);b.append(c);
   const s=document.createElement('span');s.textContent=label||'1/'+n;b.append(s);
   if(note){const em=document.createElement('em');em.textContent=note;b.append(em)}
   b.onclick=()=>open(n);
-  queue.push(()=>{const p=plan(fracSource(1,n),0);if(p.W*p.H<20e6)g.drawImage(thumbCanvas(paint(p),p.W,p.H),0,0)});
-  if(!qbusy){qbusy=true;setTimeout(pump,30)}
+  queue.push(()=>{const p=plan(fracSource(1,n),0);if(p.W*p.H<20e6)g.drawImage(thumbCanvas(paint(p),p.W,p.H,px),0,0)});
   return b;
 }
-function pump(){const f=queue.shift();if(!f){qbusy=false;return}f();setTimeout(pump,0)}
+function pump(){const f=queue.shift();if(!f)return;f();setTimeout(pump,0)}
 
 /* ================= classification grid ================= */
 let cat=[],catIndex=new Map(),gpos=null,gjob=0,sel={r:null,c:null},sortKey='uniq',ZS=null,CL=[],model=null;
@@ -317,27 +322,27 @@ async function build(fresh){
   if(fresh||!gpos){cat=[];catIndex=new Map();sel={r:null,c:null};CL=[];fillAxes();
     const st=Math.max(3,Math.floor(+$('gstart').value)||1001);
     gpos={mode,p:mode==='p'?Math.max(2,Math.floor(+$('gp').value)||3):1,q:mode==='k'?odd(st):odd(st),k:1,seen:new Set(),from:null}}
-  const N=+$('gcount').value,loops=$('gloops').checked;let done=0,dupes=0;
+  $('gprog').parentElement.classList.remove('done');const N=+$('gcount').value,keep=$('gkind').value,loops=keep!=='all';let done=0,dupes=0;
   const next=()=>{if(gpos.mode==='k'){if(gpos.k>=gpos.q)return null;const k=gpos.k;gpos.k+=2;return gcd(k,gpos.q)===1?[k,gpos.q]:false}
     const q=gpos.q;gpos.q+=2;if(gpos.mode==='p'&&(q<=gpos.p||gcd(gpos.p,q)>1))return false;return [gpos.p,q]};
   while(done<N&&id===gjob){const t0=performance.now();
     while(done<N&&performance.now()-t0<30){const f=next();if(f===null){done=N;break}done++;if(!f)continue;
       if(gpos.from===null)gpos.from=fracLabel(...f);gpos.to=fracLabel(...f);
-      if(loops){const k=analyse(fracSource(...f)).kind;if(k!=='4'&&k!=='2')continue}
+      if(loops){const k=analyse(fracSource(...f)).kind;if(k!=='4'&&!(keep==='loops'&&k==='2'))continue}
       const r=record(...f);if(!r||(loops&&r.fam==='seed'))continue;
       const sig=r.s.desc.map(v=>v.toFixed(3)).join();if(gpos.seen.has(sig)){dupes++;continue}gpos.seen.add(sig);
       cat.push(r);catIndex.set(r.key,r)}
     $('gprog').style.width=(100*done/N)+'%';$('gstat').textContent='Scanning '+(gpos.to||'')+' … '+fmt(cat.length)+' plates kept';
     await sleep()}
-  if(id!==gjob)return;
-  if(!cat.length){$('gstat').textContent='No plates found in that run.';return}
+  if(id!==gjob)return;$('gprog').parentElement.classList.add('done');
+  if(!cat.length){$('gstat').textContent=keep==='4'?'No 4-fold loops in that run. Try “All loops” under Scan options.':'No plates found in that run.';drawGrid();drawTable();return}
   quint('cx','cxQ');quint('size','sizeQ');
   $('gstat').textContent='Comparing '+fmt(cat.length)+' plates…';
   if(!await scoreUniq()||id!==gjob)return;
-  $('gstat').textContent=fmt(cat.length)+' plates, '+gpos.from+' to '+gpos.to+(loops?' (loops only, seeds dropped)':'')+(dupes?', '+dupes+' repeats of an identical plate skipped':'')+'.';
+  $('gstat').textContent=fmt(cat.length)+' plates, '+gpos.from+' to '+gpos.to+(keep==='4'?' (4-fold loops, tiny ones dropped)':loops?' (loops only, tiny ones dropped)':'')+(dupes?', '+dupes+' repeats of an identical plate skipped':'')+'.';
   trainModel();await cluster();if(id===gjob){drawGrid();drawTable()}
 }
-function tapRec(r,forceOpen){openFrac(r.p,r.q);if(!forceOpen&&$('gtap').value==='weave')setView('weave')}
+function tapRec(r,weave=$('gtap').value==='weave'){openFrac(r.p,r.q);if(weave)setView('weave')}
 function drawGrid(){
   const ya=$('gy').value,xa=$('gx').value,yk=keysOf(ya),xk=keysOf(xa),mx=$('mx');
   const buckets=new Map();for(const r of cat){const k=keyOf(ya,r)+'|'+keyOf(xa,r);(buckets.get(k)||buckets.set(k,[]).get(k)).push(r)}
@@ -359,39 +364,48 @@ function drawGrid(){
       c.onclick=e=>{if($('gtap').value==='weave'&&e.target._r)return tapRec(e.target._r);sel={r:y,c:x};drawGrid();drawTable()};mx.append(c)}
   }
 }
-let tabRows=20;
-function drawTable(keep){if(!keep)tabRows=20;
+const FIRST=24;let tabRows=FIRST,shownKey=null;
+function drawTable(keep){if(!keep){tabRows=FIRST;shownKey=null}
   const ya=$('gy').value,xa=$('gx').value;
-  let list=cat.filter(r=>(sel.r===null||keyOf(ya,r)===sel.r)&&(sel.c===null||keyOf(xa,r)===sel.c));
+  const list=cat.filter(r=>(sel.r===null||keyOf(ya,r)===sel.r)&&(sel.c===null||keyOf(xa,r)===sel.c));
   const symRank={mirror:0,four:1,twist:2,two:3,band:4};
   const by={uniq:(a,b)=>b.uraw-a.uraw,cx:(a,b)=>b.cx-a.cx,size:(a,b)=>b.size-a.size,sym:(a,b)=>symRank[a.sym]-symRank[b.sym]||a.s.twist-b.s.twist,n:(a,b)=>a.q-b.q||a.p-b.p}[sortKey];
   list.sort(by);
   const parts=[];if(sel.r!==null)parts.push(AX[ya].label(sel.r));if(sel.c!==null)parts.push(AX[xa].label(sel.c));
   $('selt').textContent=(parts.length?parts.join(' · '):'All plates')+' — '+list.length;
-  const tb=$('gtab');tb.innerHTML='';const maxCx=Math.max(1,...cat.map(r=>r.cx));
+  const box=$('gtab');box.innerHTML='';
   for(const r of list.slice(0,tabRows)){
-    const tr=document.createElement('tr');tr.className='pick';tr.tabIndex=0;tr.onclick=()=>tapRec(r);tr.onkeydown=e=>{if(e.key==='Enter')tapRec(r)};
-    const td=(t,cls,l)=>{const d=document.createElement('td');if(cls)d.className=cls;d.dataset.l=l;if(t instanceof Node)d.append(t);else d.textContent=t;tr.append(d);return d};
-    td(cloneCanvas(r.thumb),'','Plate');td(r.key,'num','Fraction');td(FAM[r.fam]+(CL.length?' · '+CL[r.clu].name:''),'','Shape');
-    td(SYM[r.sym]+(r.an.kind==='4'?' · twist '+r.s.twist.toFixed(2):''),'','Symmetry');
-    td(r.size+' sq','num','Size');
-    const c=td(r.cx.toFixed(1),'num','Complexity');const m=document.createElement('span');m.className='meter';m.innerHTML='<i></i>';m.firstChild.style.width=(100*r.cx/maxCx)+'%';c.append(m);
-    td(r.uniqP+'th pct','num','Uniqueness');tb.append(tr);
-  }
+    const b=document.createElement('button');b.className='pt';b.append(cloneCanvas(r.thumb),r.key);b.setAttribute('aria-label',r.key+', '+FAM[r.fam]);b.setAttribute('aria-expanded',false);
+    b.onclick=()=>{if($('gtap').value==='weave')return tapRec(r);const was=shownKey===r.key;closeDetail();if(!was){shownKey=r.key;b.setAttribute('aria-expanded',true);b.after(detail(r))}};
+    box.append(b)}
   const note=$('gtabnote');note.textContent='';
-  if(list.length>tabRows){note.append('Showing '+tabRows+' of '+list.length+'. ');const b=document.createElement('button');b.id='gtabmore';b.textContent='Show '+Math.min(40,list.length-tabRows)+' more';b.onclick=()=>{tabRows+=40;drawTable(true)};note.append(b)}
+  if(list.length>tabRows){note.append('Showing '+tabRows+' of '+list.length+'. ');const b=document.createElement('button');b.id='gtabmore';b.textContent='Show '+Math.min(48,list.length-tabRows)+' more';b.onclick=()=>{tabRows+=48;shownKey=null;drawTable(true)};note.append(b)}
+}
+function closeDetail(){shownKey=null;for(const e of $('gtab').querySelectorAll('.pd'))e.remove();for(const e of $('gtab').querySelectorAll('[aria-expanded=true]'))e.setAttribute('aria-expanded',false)}
+/* a plate's details open as a full-width row under it (the grid packs densely, so the row above stays full) */
+function detail(r){
+  const d=document.createElement('div');d.className='pd';const big=document.createElement('canvas');big.width=big.height=380;
+  const p=plan(r.src,0,2);big.getContext('2d').drawImage(thumbCanvas(paint(p),p.W,p.H,380),0,0);
+  const t=document.createElement('div'),k=document.createElement('div');k.className='kind';k.textContent=r.key+' · '+FAM[r.fam];
+  const dl=document.createElement('dl');fillDl(dl,[['Symmetry',SYM[r.sym]],['Width',fmt(r.size)+' squares'],['Complexity',r.cx.toFixed(1)],['Uniqueness',rarer(r)]]);
+  const row=document.createElement('div');row.className='row';
+  const mk=(txt,f,c)=>{const b=document.createElement('button');b.textContent=txt;if(c)b.className=c;b.onclick=f;row.append(b)};
+  mk('Open plate',()=>tapRec(r,false),'pri');mk('Weave it',()=>tapRec(r,true));mk('Close',closeDetail);
+  t.append(k,dl,row);d.append(big,t);return d;
 }
 $('gbuild').onclick=()=>build(true);$('gmore').onclick=()=>build(false);
 $('gy').onchange=$('gx').onchange=()=>{sel={r:null,c:null};drawGrid();drawTable()};
 $('gsort').onchange=()=>{sortKey=$('gsort').value;drawTable()};
 function findFamily(f){$('gy').value='shape';if($('gx').value==='shape')$('gx').value='cx';sel={r:f,c:null};
-  goto('grid-sec');if(cat.length){drawGrid();drawTable()}else build(true).then(()=>{sel={r:f,c:null};drawGrid();drawTable()})}
+  // knots and friezes are left out of the default 4-fold scan
+  const need=f==='frieze'?'all':f==='knot'?'loops':null,have=$('gkind').value,widen=need&&have!=='all'&&have!==need;if(widen)$('gkind').value=need;
+  goto('grid-sec');if(cat.length&&!widen){drawGrid();drawTable()}else build(true).then(()=>{sel={r:f,c:null};drawGrid();drawTable()})}
 
 /* ================= pattern intelligence ================= */
 /* 3 · look-alikes */
 function lookalikes(){
-  if(!cat.length){$('likestat').textContent='Build the classification grid first: the look-alikes come from that scan.';return}
-  if(!curShape){$('likestat').textContent='The stage plate has no repeat to compare.';return}
+  if(!cat.length){$('likestat').textContent='Build the Explore grid first: the look-alikes come from that scan.';return}
+  if(!curShape){$('likestat').textContent='The current plate has no repeat to compare.';return}
   const z=zOf(curShape.desc),key=curKey;
   const list=cat.filter(r=>r.key!==key).map(r=>({r,d:Math.sqrt(dist2(z,r.z))})).sort((a,b)=>a.d-b.d).slice(0,12);
   $('likes').innerHTML='';$('likestat').textContent='Closest of '+fmt(cat.length)+' plates in the scan to '+$('tag').firstChild.textContent+'. Lower distance means more alike.';
@@ -450,7 +464,7 @@ async function trainModel(){
   $('predout').textContent='Training on '+fmt(data.length)+' plates…';await sleep();
   const rows=data.map((r,i)=>({x:bitFeat(r.src.per),w:r.size,fam:r.fam,four:r.an.kind==='4',key:r.key}));
   const R=rng(3),order=rows.map((o,i)=>[R(),i]).sort((a,b)=>a[0]-b[0]);order.forEach(([,i],k)=>rows[i].fold=k%5);
-  const M={r2:[],err:[],lg:[],lgb:[],fa:[],fb:[]};let clsAll=null;
+  const M={r2:[],err:[],lg:[],lgb:[],fa:[],fb:[]};
   for(let k=0;k<5;k++){
     $('predout').textContent='Cross-validating: fold '+(k+1)+' of 5…';await sleep();if(id!==trainJob)return;
     const tr=rows.filter(o=>o.fold!==k),te=rows.filter(o=>o.fold===k),z=stdz(tr),pw=ridgeFit(tr,z);
@@ -464,11 +478,9 @@ async function trainModel(){
       let fo=0,fb=0;for(const o of te4){const p=f(o.x);if(cls[p.indexOf(Math.max(...p))]===o.fam)fo++;if(o.fam===common)fb++}M.fa.push(fo/te4.length);M.fb.push(fb/te4.length)}
   }
   // final models on everything
-  const z=stdz(rows),pw=ridgeFit(rows,z),f4=rows.filter(o=>o.four),cnt={};for(const o of f4)cnt[o.fam]=(cnt[o.fam]||0)+1;
-  clsAll=Object.keys(cnt).filter(c=>cnt[c]>=6);let pf=null;
-  if(clsAll.length>=2){await sleep();pf=softmaxTrain(f4.filter(o=>clsAll.includes(o.fam)),stdz(f4),clsAll)}
+  const z=stdz(rows),pw=ridgeFit(rows,z);
   if(id!==trainJob)return;
-  model={cls:clsAll,width:per=>2**pw(bitFeat(per)),widthLog:feat=>pw(feat),fam:pf?per=>pf(bitFeat(per)):null};
+  model={width:per=>2**pw(bitFeat(per)),widthLog:feat=>pw(feat)};
   const out=$('predout');out.innerHTML='';const pc=([m,sd])=>Math.round(m*100)+'% ± '+Math.round(sd*100);
   const block=(big,title,lines)=>{const d=document.createElement('div');d.style.marginTop='14px';const h=document.createElement('div');h.className='row';h.style.alignItems='baseline';
     const b=document.createElement('span');b.className='big2';b.textContent=big;const t=document.createElement('span');t.textContent=' '+title;h.append(b,t);d.append(h);
@@ -486,7 +498,8 @@ $('train').onclick=()=>{if(cat.length)trainModel()};
 
 /* ================= curator's picks ================= */
 
-for(const [n,note] of PICKS)$('picks').append(plate(n,'1/'+n,note));
+const FEATURED=7;   // one large and six small fill two rows
+PICKS.forEach(([n,note],i)=>i<FEATURED?$('picks').append(plate(n,'1/'+n,note,'gp'+(i?'':' big1'),i?480:960)):$('picks2').append(plate(n,'1/'+n,note,'th',288)));
 
 /* ================= symbol atlas ================= */
 
@@ -507,10 +520,10 @@ for(const [g,name,when,text,fam,echo,eg] of ATLAS){
 
 /* ================= stitch & weave ================= */
 const TEX=[
- ['Counted cross-stitch','Since the Middle Ages','X-shaped stitches laid in a raster, each one placed by counting the threads of an even-weave cloth such as Aida, sold by how many squares fit an inch.','One antplot square is one cross. Pattern-chart view gives the chart to work from, and the panel the stitch count and finished size on 14-count Aida.',()=>{setView('chart');open(4943)},'Chart 1/4943'],
+ ['Counted cross-stitch','Since the Middle Ages','X-shaped stitches laid in a raster, each one placed by counting the threads of an even-weave cloth such as Aida, sold by how many squares fit an inch.','One antplot square is one cross. Pattern-chart view gives the chart to work from,.',()=>{setView('chart');open(4943)},'Chart 1/4943'],
  ['Blackwork','Tudor England, 16th century','Black silk on white linen in counted geometric fillings. Its double-running (Holbein) stitch makes a line that looks the same on both sides.','The Blackwork palette keeps only the dark squares, as Agate did for his section dividers.',()=>{setPal('vellum');setView('px');open(19759)},'Blackwork 1/19759'],
  ['Berlin wool work charts','Berlin, early 1800s','Designs printed on squared “point paper” with a symbol per square, then coloured by hand, so amateurs could work a picture by counting.','Pattern-chart view draws the same kind of sheet, ruled in tens and numbered.',()=>{setView('chart');open(2207)},'Chart 1/2207'],
- ['Jacquard punched cards','Lyon, 1801','A chain of punched cards, one card per row, decides which warp threads lift for each pass of the shuttle; Babbage later borrowed the idea.','An antplot is driven the same way: each hole or blank, a 1 or 0, decides the next move.',()=>{setMode('custom',false);$('ctext').value='4F279E5E87B785EF0BD30CF349';$('crep').checked=true;$('cfmt').value='hex';run();$('stage-sec').scrollIntoView({behavior:'smooth'})},'Feed it a card'],
+ ['Jacquard punched cards','Lyon, 1801','A chain of punched cards, one card per row, decides which warp threads lift for each pass of the shuttle; Babbage later borrowed the idea.','An antplot is driven the same way: each hole or blank, a 1 or 0, decides the next move.',()=>{setMode('custom',false);$('ctext').value='4F279E5E87B785EF0BD30CF349';$('crep').checked=true;$('cfmt').value='hex';run();toPlate()},'Feed it a card'],
  ['Weaving drafts and drawdowns','Hand-loom notation','A drawdown is a grid in which a black square marks warp on top and a white square weft on top, so weaving is binary at heart.','Granite view is a drawdown: black and white squares, nothing in between.',()=>{setPal('granite');setView('px');open(32359)},'Drawdown 1/32359'],
  ['Fair Isle','Shetland, 18th century on','Stranded knitting with only two colours per round, worked in bands of OXO motifs and small “peerie” patterns.','Frieze plates make two-colour bands that repeat like a Fair Isle border.',()=>{setPal('assisi');setView('px');open(2783)},'Band 1/2783'],
  ['Kilim','Anatolia, Persia, the Caucasus','Flat, slit-woven rugs whose technique forces angular motifs; many are protective, such as crosses that quarter the evil eye.','The square grid forces antplots into the same stepped geometry.',()=>{setPal('assisi');setView('px');open(69599)},'Kilim 1/69599']];
@@ -544,7 +557,7 @@ async function saveFile(name,data){
   setTimeout(()=>msg(''),2500);
 }
 function exportPNG(){
-  if(!cur)return;let w,h,V;
+  if(!cur)return;stopAnim();let w,h,V;
   if(vmode==='weave'){if(!wv.st)buildWeave();const s=Math.max(2,Math.min(12,Math.floor(4000/(3*Math.max(wv.SW,wv.SH)))));w=3*wv.SW*s;h=3*wv.SH*s;V={s,tx:0,ty:0}}
   else{const s=vmode==='px'?Math.max(1,Math.min(16,Math.floor(4000/Math.max(cur.W,cur.H)))):Math.max(10,Math.min(24,Math.floor(6000/Math.max(cur.W,cur.H))));
     const m=vmode==='chart'?40:Math.max(8,s*2);w=cur.W*s+2*m;h=cur.H*s+2*m;V={s,tx:m,ty:m}}
@@ -553,7 +566,7 @@ function exportPNG(){
   c.toBlob(b=>saveFile(slugName()+'.png',b),'image/png');
 }
 function exportSVG(){
-  if(!cur)return;
+  if(!cur)return;stopAnim();
   let cells=cur.cells,W=cur.W,H=cur.H;
   if(vmode==='weave'){if(!wv.st)buildWeave();W=3*wv.SW;H=3*wv.SH;cells=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)cells[y*W+x]=wv.st[(y%wv.SH)*wv.SW+x%wv.SW]}
   const U=10,m=vmode==='chart'?30:vmode==='weave'?0:10,parts=[];
@@ -596,14 +609,14 @@ function drawPlate(canvas,bits){const g=canvas.getContext('2d'),S=canvas.width;g
   const p=plan({pre:new Uint8Array(0),per:bits},0);if(p.W*p.H>20e6)return p;g.drawImage(thumbCanvas(paint(p),p.W,p.H,S),0,0);return p}
 function setPar(k,par){if(!par){$('bstat').textContent='Parent '+k+' must be a fraction such as 1/4943 with a repeating part.';return}PAR[k]=par;$(k==='A'?'pain':'pbin').value=par.label;drawPlate($(k==='A'?'pa':'pb'),par.bits)}
 $('pain').onchange=()=>setPar('A',parsePar($('pain').value));$('pbin').onchange=()=>setPar('B',parsePar($('pbin').value));
-const stagePar=()=>cur&&cur.src.per?{bits:cur.src.per,label:$('tag').firstChild?$('tag').firstChild.textContent:'stage plate'}:null;
+const stagePar=()=>cur&&cur.src.per?{bits:cur.src.per,label:$('tag').firstChild?$('tag').firstChild.textContent:'current plate'}:null;
 $('pause').onclick=()=>setPar('A',stagePar());$('pbuse').onclick=()=>setPar('B',stagePar());
 const mateUI=(a,b,R)=>mate(a,b,R,{how:$('bx').value,mut:+$('bmut').value/100,oddLen:$('bsym').checked});
 function showKids(){
   $('kids').innerHTML='';
   kids.forEach(k=>{const d=document.createElement('div');d.className='kid'+(k.kept?' kept':'');
-    const ob=document.createElement('button');ob.className='kopen';ob.setAttribute('aria-label','Open '+k.label+' on the stage');
-    const c=document.createElement('canvas');c.width=c.height=180;ob.append(c);ob.onclick=()=>{show({pre:new Uint8Array(0),per:k.bits},k.label,{share:{bits:k.bits}});$('stage-sec').scrollIntoView({behavior:'smooth'})};
+    const ob=document.createElement('button');ob.className='kopen';ob.setAttribute('aria-label','Open '+k.label);
+    const c=document.createElement('canvas');c.width=c.height=180;ob.append(c);ob.onclick=()=>{show({pre:new Uint8Array(0),per:k.bits},k.label,{share:{bits:k.bits}});toPlate()};
     d.append(ob);const sp=document.createElement('span');d.append(sp);
     const kb=document.createElement('div');kb.className='kb';
     const mk=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;kb.append(b);return b};
@@ -662,7 +675,7 @@ function glyphMask(key){
 function simOf(bits,target){const p=plan({pre:new Uint8Array(0),per:bits},0);if(p.W*p.H>4e6)return 0;return shapeScore(silhouetteGrid(paint(p),p.W,p.H,32),blur3(target))}
 const targetName=()=>{const o=$('bshape').selectedOptions[0];return o?o.textContent.toLowerCase():'shape'};
 async function targetMask(){const v=$('bshape').value;if(v==='stage'){if(!cur||!cur.cells)return null;stageMask=silhouetteGrid(cur.cells,cur.W,cur.H,32);return stageMask}return v?glyphMask(v):null}
-async function closestInScan(){const t=await targetMask();if(!t)return;if(!cat.length){$('bstat').textContent='Build the classification grid first: the search runs over its plates.';return}
+async function closestInScan(){const t=await targetMask();if(!t)return;if(!cat.length){$('bstat').textContent='Build the Explore grid first: the search runs over its plates.';return}
   const tb=blur3(t);let best=null,bs=-1;for(const r of cat){if(!r.src.per||r.an.kind==='line')continue;const p=plan(r.src,0);if(p.W*p.H>4e6)continue;const v=shapeScore(silhouetteGrid(paint(p),p.W,p.H,32),tb);if(v>bs){bs=v;best=r}}
   if(!best)return;setPar('A',{bits:best.src.per,label:best.key});$('bstat').textContent='Closest plate in the scan to the '+targetName()+': '+best.key+' (match '+Math.round(bs*100)+'). It is now Parent A.'}
 async function drawTarget(){const m=await targetMask(),c=$('bshapec'),g=c.getContext('2d');g.fillStyle='#2c5263';g.fillRect(0,0,64,64);if(!m)return;
@@ -684,7 +697,7 @@ function aimUI(){const v=$('baim').value;$('bsteerbox').hidden=v!=='width';$('bs
 function aimAt(g){$('baim').value='shape';$('bshape').value=g;aimUI();goto('breed-sec')}
 $('breed').onclick=()=>breed(false);$('evolve').onclick=()=>breed(true);
 $('baim').onchange=aimUI;$('bshape').onchange=drawTarget;$('bauto').onclick=autoEvolve;$('bclose').onclick=closestInScan;
-$('bshape').innerHTML='<option value="stage">The stage plate</option>'+ATLAS.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('');$('bshape').value='ringcross';
+$('bshape').innerHTML='<option value="stage">The current plate</option>'+ATLAS.map(a=>`<option value="${a[0]}">${a[1]}</option>`).join('');$('bshape').value='ringcross';
 $('btw').oninput=()=>$('btv').textContent=$('btw').value;
 $('bmut').oninput=()=>$('bmv').textContent=(+$('bmut').value).toFixed(1);
 setPar('A',parsePar($('pain').value));setPar('B',parsePar($('pbin').value));
@@ -739,9 +752,9 @@ let svWorker=null,svData=null,spData=null,svRunning=false;
 const KCOL={'4':'var(--k4)','2':'var(--k2)','line':'var(--kl)','1':'var(--k1)'},KNAME={'4':'4-fold loops','2':'2-fold loops','line':'Friezes','1':'Closed after one repeat'};
 function svw(){if(!svWorker){svWorker=new Worker(new URL('./survey-worker.js',import.meta.url),{type:'module'});svWorker.onmessage=svMsg;svWorker.onerror=()=>{msg('The survey worker could not start in this view');svRunning=false}}return svWorker}
 function svMsg(e){const d=e.data;
-  if(d.type==='progress'){$(d.job==='scan'?'svprog':'spprog').style.width=(100*d.frac)+'%'}
-  else if(d.type==='scan'){svData=d;svRunning=false;$('svgo').textContent='Scan';$('svcsv').disabled=false;svStats();drawSv()}
-  else if(d.type==='primes'){spData=d;$('spgo').textContent='Count';spStats();drawSp()}}
+  if(d.type==='progress'){const b=$(d.job==='scan'?'svprog':'spprog');b.parentElement.classList.remove('done');b.style.width=(100*d.frac)+'%'}
+  else if(d.type==='scan'){$('svprog').parentElement.classList.add('done');svData=d;svRunning=false;$('svgo').textContent='Scan';$('svcsv').disabled=false;svStats();drawSv()}
+  else if(d.type==='primes'){$('spprog').parentElement.classList.add('done');spData=d;$('spgo').textContent='Count';spStats();drawSp()}}
 function stat(el,items){el.innerHTML='';for(const [v,l] of items){const d=document.createElement('div'),b=document.createElement('b');b.textContent=v;d.append(b,l);el.append(d)}}
 const pct=(a,b)=>(100*a/b).toFixed(1)+'%';
 function svStats(){const c=svData.counts,T=svData.total;stat($('svstats'),[[pct(c['4'],T),'4-fold'],[pct(c['2'],T),'2-fold'],[pct(c.line,T),'friezes'],[fmt(T),'odd n scanned']])}
@@ -766,8 +779,8 @@ $('svcsv').onclick=()=>{if(!svData)return;const {P,K,H}=svData,names=['line','4'
   for(let i=0;i<P.length;i++){const n=3+2*i,kind=names[K[i]];csv+=n+','+P[i]+','+svData.O[i]+','+H[i]*90+','+(kind==='4'?'4-fold':kind==='2'?'2-fold':kind==='1'?'closed':'frieze')+'\n'}
   saveFile('antplot-kinds-odd-n-to-'+(3+2*(P.length-1))+'.csv',csv)};
 let svStarted=false;
-const svio=new IntersectionObserver(es=>{if(svStarted)return;for(const e of es)if(e.isIntersecting&&$('survey-sec').querySelector('details').open){svStarted=true;$('spgo').click();if(!svData)$('svgo').click();svio.disconnect()}});svio.observe($('survey-sec'));
-$('survey-sec').querySelector('details').addEventListener('toggle',e=>{if(e.target.open&&!svStarted){svStarted=true;$('spgo').click();if(!svData)$('svgo').click();svio.disconnect()}});
+const svio=new IntersectionObserver(es=>{if(svStarted)return;for(const e of es)if(e.isIntersecting&&$('survey-sec').open){svStarted=true;$('spgo').click();if(!svData)$('svgo').click();svio.disconnect()}});svio.observe($('survey-sec'));
+$('survey-sec').addEventListener('toggle',e=>{if(e.target.open&&!svStarted){svStarted=true;$('spgo').click();if(!svData)$('svgo').click();svio.disconnect()}});
 
 /* ================= collapsible sections ================= */
 let foldState={};try{foldState=JSON.parse(localStorage.getItem('antplot-folds')||'{}')}catch(e){}
@@ -775,10 +788,8 @@ const folds=[...document.querySelectorAll('details.fold,details.pfold')];
 for(const d of folds){const k=d.dataset.k;if(k in foldState)d.open=foldState[k];
   d.addEventListener('toggle',()=>{foldState[k]=d.open;try{localStorage.setItem('antplot-folds',JSON.stringify(foldState))}catch(e){}
     if(d.open&&d.querySelector('#mapbox'))drawMap();if(d.open&&d.querySelector('#mx')&&cat.length)drawGrid()})}
-function goto(id){const el=$(id);if(!el)return;const top=el.matches('details.pfold')?el.closest('details.fold'):el.querySelector('details.fold');if(top&&!top.open)top.open=true;if(el.matches('details.pfold'))el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'})}
+function goto(id){const el=$(id);if(!el)return;if(id==='stage-sec'){scrollTo({top:0,behavior:'smooth'});return}const top=el.matches('details.pfold')?el.closest('details.fold'):el.querySelector('details.fold');if(top&&!top.open)top.open=true;if(el.matches('details.pfold'))el.open=true;el.scrollIntoView({behavior:'smooth',block:'start'})}
 for(const a of document.querySelectorAll('nav a[href^="#"]'))a.addEventListener('click',e=>{e.preventDefault();goto(a.getAttribute('href').slice(1))});
-function setAll(open){for(const d of document.querySelectorAll('details.fold'))d.open=open}
-$('fexp').onclick=()=>setAll(true);$('fcol').onclick=()=>setAll(false);
 /* ================= start ================= */
 if(store.d0!=null){d0=store.d0;press($('dirs'),[...$('dirs').children].find(x=>+x.dataset.d===d0))}
 $('relief').checked=!!store.relief;
@@ -800,5 +811,9 @@ function route(first){
   else if(st.src.p){setMode('frac',false);$('fp').value=st.src.p;$('fq').value=st.src.q;run()}
   else if(st.src.bits)show({pre:new Uint8Array(0),per:st.src.bits},'Shared plate',{share:{bits:st.src.bits}});
 }
+const plain=!location.hash;   // no plate or section asked for
 route(true);addEventListener('hashchange',()=>route(false));
-build(true);
+/* open with the ant drawing the first plate, then start the heavier work; links, reduced motion and hidden tabs skip it */
+let begun=false;const begin=()=>{if(begun)return;begun=true;pump();build(true)};
+if(plain&&document.visibilityState==='visible'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){setTimeout(begin,4500);traceAnt(3500,begin)}
+else begin();

@@ -1,14 +1,29 @@
 # Review and roadmap
 
-*Updated 23 December 2026.*
+*Updated 24 December 2026.*
 
 ## Where things stand
 
 The site is split into modules (`js/engine.js`, `js/content.js`, `js/app.js` and a survey worker), with no build step. The engine is shared by the page, the research scripts and the tests.
 
 - **Unit tests:** 15 engine tests pass (`node --test tests/engine.test.js`).
-- **Browser smoke test:** 27 checks pass in headless Chromium (`python tests/smoke.py`). They include real PNG and SVG downloads in all three views, the survey CSV, share links, both themes and the phone layout. `--url` points it at a deployed copy instead.
+- **Browser smoke test:** 38 checks pass in headless Chromium (`python tests/smoke.py`). They include real PNG and SVG downloads in all three views, the survey CSV, share links, the opening animation, the phone layout, and the contrast of all visible text in both themes. `--url` points it at a deployed copy instead.
 - **CI:** GitHub Actions runs both on every pull request and every push to `main`; the first run, on pull request #2, passed.
+
+## Done on 24 December: design review
+
+| Area | Change |
+|------|--------|
+| Fixes | The plate panel stretched to match the controls and was 1,469 px tall, so a laptop showed only the top of the first plate; it now fits the window and stays in view. In the light theme the zoom labels were invisible and gallery fractions had a contrast of 1.9; both fixed. The smoke test now checks panel fit, and the contrast of all visible text |
+| Plate controls | 43 controls beside the first plate became 9; the rest are under *Save or share* and *More options* |
+| Plate details | Shape, symmetry, size, repeat length and bits first; other measurements folded. The per-plate shape guess, stitch counts and Aida size are gone |
+| Explore | 4-fold loops only by default, over 3,000 numbers (291 plates) instead of all loops over 600 (210 plates, 151 of them knots). The table became thumbnails with details on tap, and cluster names no longer appear next to shape names |
+| Order | Plate, Gallery, Explore, Breed, Symbols, Research. *Research* groups Pattern intelligence, Lines and loops, and labelling |
+| First visit | A one-line explanation under the title, and the ant draws the first plate |
+| Gallery | Seven larger picks, one of them double size, with captions on the page background; seven more in a fold |
+| Length | First-visit height: about 6,600 → 4,700 px on a desktop, and 13,700 → 7,900 px on a phone |
+
+The width model now learns from 4-fold plates only. In a quick check (32 bred children per target), steering hit within ±25% 32, 32 and 24 times for widths of 50, 100 and 200, against 32, 32 and 20 with the old default scan.
 
 ## Done on 23 December
 
@@ -39,6 +54,7 @@ The site is split into modules (`js/engine.js`, `js/content.js`, `js/app.js` and
 
 | Area | Finding | Weight |
 |------|---------|--------|
+| Shared labelling set | A link to a fixed set of about 60 plates, so several people label the same ones, with an agreement report | Medium |
 | Labels | One labeller so far (Claude). The rules now agree with those labels 51% of the time; they over-call pinwheels. Labels from several people would show how much of the gap is the rules and how much is the labeller | Medium |
 | Downloads | Checked in headless Chromium on the live site and locally, but not yet by hand in a desktop browser, or inside Claude's artifact viewer (where saving goes through the viewer's confirmation) | Low |
 | Shape steering | Gains are modest (0.03–0.13 in six generations), and it ends about level with the best existing plate | Low |
