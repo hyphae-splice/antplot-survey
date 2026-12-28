@@ -2,6 +2,8 @@
 // small models, breeding, survey and share-link helpers. Pure functions, no DOM: shared by
 // the page (js/app.js), the survey worker, the research scripts and the tests.
 
+import shapeModel from './shape-model.js';
+import shapeNames from './shape-names.js';
 const DX=[0,1,0,-1],DY=[-1,0,1,0];
 const CAP=12e6,MAXSTEPS=40e6;
 const odd=n=>{while(n>1&&n%2===0)n/=2;return n};
@@ -101,7 +103,12 @@ function polarMirror(W,H,px){const RB=6,AB=144,cx=(W-1)/2,cy=(H-1)/2,R=Math.max(
   return best}
 const FAM={cross:'Cross',ringcross:'Ringed cross',pinwheel:'Pinwheel',ring:'Ring',wheel:'Pierced wheel',star:'Rosette',disc:'Disc',knot:'Knot',frieze:'Frieze',seed:'Seed',scatter:'Scatter'};
 const FAMNOTE={cross:'Deep arms, mirror-true: Greek cross, cross pattée, chakana',ringcross:'Arms around an open centre: ringed or Celtic cross',pinwheel:'Arms that twist one way: Brigid’s cross, lauburu',ring:'An open enclosure: labyrinth, wreath',wheel:'A disc pierced with holes: sun cross, endless knot',star:'Spiky but compact: rosette, star',disc:'A dense, rounded tile',knot:'Two-fold turn: Solomon’s knot, Pictish double disc',frieze:'Drifts away in a repeating band: meander, border',seed:'Too small to read',scatter:'No repeat: a random walk'};
-function family(an,s){
+const SHAPES=['cross','ringcross','pinwheel','ring','wheel','star','disc'];   // the seven a 4-fold loop can be
+// what the learned namer sees: the rule measurements, ring masses, and the 4th and 8th angular harmonics
+// (the others are zero for a 4-fold loop, so they would only add rounding noise)
+const shapeFeat=s=>[s.hole,s.holes,s.depth,s.massDepth,s.mirror,s.twist,s.fill,s.intricacy,Math.log2(s.size),...s.desc.slice(0,8),s.desc[11],s.desc[15]];
+/* the hand-written rules: used for plates unlike any labelled one, and as the yardstick in research/ */
+function ruleFamily(an,s){
   if(an.kind==='line')return 'frieze';
   if(an.kind==='finite')return 'scatter';
   if(s.size<14)return 'seed';
@@ -114,6 +121,30 @@ function family(an,s){
   if(s.massDepth<0.45)return 'star';
   return 'disc';
 }
+/* Naming a 4-fold loop. research/shape-model.py writes both data files. In order:
+     'eye'   this very plate (or a turned or mirrored copy) was labelled by hand, so it keeps that name
+     'dino'  1/n with n up to 30,001: the name DINOv3, a pretrained image model, gave it offline
+     'model' a small model on the measurements above, taught by the labels and by DINOv3's confident names
+     'rules' not a 4-fold loop, or unlike every labelled plate
+   Returns [name, runner-up or null, how]. A runner-up means the call was close; without one, 'dino' and
+   'model' names matched the hand labels about 84% of the time on random plates they weren't trained on. */
+const CLOSE=0.4;
+const dinoNames=new Map(shapeNames.split(' ').map(t=>{const [k,v]=t.split(':');return [parseInt(k,36),v]}));
+function familyPair(an,s,n){
+  const rule=ruleFamily(an,s),v=SHAPES.indexOf(rule),M=shapeModel;
+  if(v<0)return [rule,null,'rules'];
+  const D=M.mu.length,z=shapeFeat(s).map((x,k)=>(x-M.mu[k])/M.sd[k]),o=M.bias.slice();let near=0,hit=0;
+  for(let i=0;i<M.Z.length;i++){const a=M.Z[i];let d=0;for(let k=0;k<D;k++){const t=a[k]-z[k];d+=t*t}
+    const w=Math.exp(-M.g*d/D);if(w>near){near=w;hit=i}for(let j=0;j<o.length;j++)o[j]+=M.W[j][i]*w}
+  if(near>0.9999)return [SHAPES[+M.L[hit]],null,'eye'];
+  const d=n&&dinoNames.get(n);if(d)return [SHAPES[+d[0]],d[1]?SHAPES[+d[1]]:null,'dino'];
+  if(near<M.near)return [rule,null,'rules'];
+  o[v]+=M.vote;
+  const ord=o.map((x,j)=>j).sort((a,b)=>o[b]-o[a]);
+  return [SHAPES[ord[0]],o[ord[0]]-o[ord[1]]<CLOSE?SHAPES[ord[1]]:null,'model'];
+}
+// n is optional: pass it when the plate is 1/n
+const family=(an,s,n)=>familyPair(an,s,n)[0];
 function symCat(an,s){
   if(an.kind==='line')return 'band';
   if(an.kind==='2'||an.kind==='1')return 'two';
@@ -285,6 +316,6 @@ function pca2(Z,n,D){const cov=new Float64Array(D*D);
   return out}
 
 export {uniqRaw,kmeans,pca2};
-export {DX,DY,CAP,MAXSTEPS,odd,gcd,fracSource,analyse,advance,fresh,plan,paint,shape,FAM,FAMNOTE,family,symCat,SYM,complexity,
+export {DX,DY,CAP,MAXSTEPS,odd,gcd,fracSource,analyse,advance,fresh,plan,paint,shape,FAM,FAMNOTE,SHAPES,shapeFeat,ruleFamily,family,familyPair,symCat,SYM,complexity,
   langtonBits,parseBits,dist2,rng,bitFeat,solveLin,stdz,ridgeFit,softmaxTrain,msd,
   mate,quickKind,powmod,orderOfTwoIsOdd,primesUpTo,HASSE,bitsToHex,hexToBits,encodeState,decodeState,VIEWS,REPEATS,silhouetteGrid,maskSim,blur3,shapeScore};

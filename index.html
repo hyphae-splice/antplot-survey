@@ -184,6 +184,7 @@ details.pfold.sub{border-top:1px solid var(--line);margin-top:14px;padding-top:8
 
     <details class="box pfold" data-k="p-info" open><summary>Plate details</summary>
       <div class="kindrow"><div class="kind" id="kind">–</div><button type="button" class="tip" id="ktip" aria-label="About this family"><span class="tipt" role="tooltip" id="ksub"></span></button></div>
+      <p class="hint" id="kalt" style="margin:2px 0 0"></p>
       <dl id="info"></dl>
       <div class="bits" id="bits"></div>
       <details class="pfold sub" id="measbox" data-k="p-meas"><summary>More measurements</summary><dl id="info2"></dl></details>
@@ -418,11 +419,11 @@ details.pfold.rs{border-top:1px solid var(--line);padding:12px 0}details.pfold.r
   .labres table{margin-top:6px}
   @media(max-width:640px){.labw{grid-template-columns:minmax(0,1fr)}}
   </style>
-  <details class="pfold rs" id="labbox" data-k="p-label"><summary><h3>Label plates by eye</h3><button type="button" class="tip" aria-label="About this"><span class="tipt" role="tooltip">Your labels are the ground truth the shape rules are measured against. Plates come from the current scan in random order; the rules’ answer is shown only after you choose. Number keys 1–8 pick a family. Labels stay in this browser; download them as CSV to keep or share.</span></button></summary>
+  <details class="pfold rs" id="labbox" data-k="p-label"><summary><h3>Label plates by eye</h3><button type="button" class="tip" aria-label="About this"><span class="tipt" role="tooltip">Say what you see, and compare it with the name the page gives. Plates come from the current scan in random order; the page’s answer is shown only after you choose. Number keys 1–8 pick a family. Labels stay in this browser; download them as CSV to keep or share.</span></button></summary>
     <div class="labw"><canvas id="labc" width="320" height="320" role="img" aria-label="Plate to label"></canvas>
       <div><div class="kind" id="labq" style="font-size:24px">–</div><div class="tabs" id="labbtns" style="margin-top:8px"></div>
         <div class="row"><button id="labskip">Not sure</button><button id="labundo">Undo</button><button id="labcsv">Download labels CSV</button><button id="labclear">Clear my labels</button></div>
-        <p class="hint">A first pass of 210 labels by Claude (in the repo’s data folder) agrees with the rules on 51% of plates. The rules now find most pinwheels but call too many plates pinwheels, and dense discs still get read as wheels or rosettes. Your labels are the better test.</p><p class="hint" id="labfb" aria-live="polite"></p><div class="labres" id="labout"></div></div></div>
+        <p class="hint">Shape names come from 368 plates labelled by Claude, and two models trained on them: DINOv3 (an image model, run once offline) for 1/n up to 30,001, and a small one in the page for the rest. On random plates they hadn’t seen, they agreed with those labels 73% and 66% of the time, and about 84% when sure. Labels from another person or model are the best way to check them.</p><p class="hint" id="labfb" aria-live="polite"></p><div class="labres" id="labout"></div></div></div>
   </details>
   </details>
 </section>

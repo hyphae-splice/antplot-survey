@@ -1,14 +1,24 @@
 # Review and roadmap
 
-*Updated 24 December 2026.*
+*Updated 28 December 2026.*
 
 ## Where things stand
 
 The site is split into modules (`js/engine.js`, `js/content.js`, `js/app.js` and a survey worker), with no build step. The engine is shared by the page, the research scripts and the tests.
 
-- **Unit tests:** 15 engine tests pass (`node --test tests/engine.test.js`).
-- **Browser smoke test:** 38 checks pass in headless Chromium (`python tests/smoke.py`). They include real PNG and SVG downloads in all three views, the survey CSV, share links, the opening animation, the phone layout, and the contrast of all visible text in both themes. `--url` points it at a deployed copy instead.
+- **Unit tests:** 18 engine tests pass (`node --test tests/engine.test.js`).
+- **Browser smoke test:** 39 checks pass in headless Chromium (`python tests/smoke.py`). They include real PNG and SVG downloads in all three views, the survey CSV, share links, the opening animation, the phone layout, and the contrast of all visible text in both themes. `--url` points it at a deployed copy instead.
 - **CI:** GitHub Actions runs both on every pull request and every push to `main`; the first run, on pull request #2, passed.
+
+## Done on 28 December: learned shape names
+
+| Item | Result |
+|------|--------|
+| Labels | 158 more by Claude, 368 in all, including 120 random plates that serve as a fair test |
+| DINOv3 names | On held-out random plates DINOv3 matches the labels 73% of the time, against 57% for the rules. It named 1,141 plates offline; the page ships the names, not the model |
+| Small model | Bred plates and other fractions are named in the page by a model taught by DINOv3: 66% |
+| Honesty about doubt | Close calls name a runner-up; otherwise names match the labels about 84% of the time |
+| Atlas examples | Six symbols had examples whose shape didn't match; replaced |
 
 ## Done on 24 December: design review
 
@@ -54,8 +64,8 @@ The width model now learns from 4-fold plates only. In a quick check (32 bred ch
 
 | Area | Finding | Weight |
 |------|---------|--------|
-| Shared labelling set | A link to a fixed set of about 60 plates, so several people label the same ones, with an agreement report | Medium |
-| Labels | One labeller so far (Claude). The rules now agree with those labels 51% of the time; they over-call pinwheels. Labels from several people would show how much of the gap is the rules and how much is the labeller | Medium |
+| Shared labelling set | Paused. The next check is to have other AI models label the 120 random plates and compare | Medium |
+| Labels | One labeller so far (Claude). Rosettes, pinwheels and pierced wheels are the names in most doubt | Medium |
 | Downloads | Checked in headless Chromium on the live site and locally, but not yet by hand in a desktop browser, or inside Claude's artifact viewer (where saving goes through the viewer's confirmation) | Low |
 | Shape steering | Gains are modest (0.03–0.13 in six generations), and it ends about level with the best existing plate | Low |
 
@@ -91,7 +101,7 @@ This answers part of the paper's open question of whether you can tell from the 
 
 ### Next
 
-1. **Collect labels:** label 200–300 plates, download the CSV, and commit it to `data/`. Then report how often the rules agree, re-tune the thresholds (or fit a small classifier on the rule measurements), and check it on held-out labels.
+1. **A second opinion on the labels:** have other models or people label `data/labels-claude-v2-random.csv`'s plates without seeing the names, and report agreement.
 2. **Check downloads by hand** in a desktop browser on the live site, and inside Claude's artifact viewer.
 3. **Worker for uniqueness and clustering,** so big grid scans never pause the page.
 

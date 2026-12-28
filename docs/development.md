@@ -10,6 +10,7 @@ The site has no build step and no libraries. Its only external requests are two 
 | `js/engine.js` | Pure functions, no DOM; see the table below |
 | `js/content.js` | Atlas glyphs and entries, curator's picks, the paper's figure integers |
 | `js/app.js` | The interface (imports the two modules above) |
+| `js/shape-names.js`, `js/shape-model.js` | Shape names from DINOv3 and the small naming model. Written by `research/shape-model.py`: don't edit by hand |
 | `js/survey-worker.js` | A module Web Worker that runs the *Lines and loops* scans off the main thread |
 | `js/grid-worker.js` | A module Web Worker for the grid's all-pairs work: uniqueness, k-means and the map axes. The page falls back to running them itself if it can't start |
 | `tests/engine.test.js` | Unit tests for the engine (`node --test`) |
@@ -98,7 +99,7 @@ The smoke test covers:
 - text contrast of at least 4.5 for everything visible, in both themes
 - tips, section links, and the phone layout (no sideways scrolling, the grid stacked)
 
-If you change a shape-family rule on purpose, update the expected families in `tests/engine.test.js` and say so in the pull request.
+If you change the shape names on purpose, update the expected families in `tests/engine.test.js` and say so in the pull request.
 
 ## Research scripts
 
@@ -110,6 +111,8 @@ node research/data.js         # scans 1/n to 50,001 and writes research/data.jso
 node research/cv.js           # scan-size study (repeated five-fold cross-validation)
 node research/knn.js          # nearest-neighbour shape classifier
 node research/steer.js        # width-steered breeding
+node research/embeddings-data.js /tmp/plates.json /tmp/pool.json
+python research/shape-model.py /tmp/plates.json /tmp/pool.json MODELS_DIR --write   # rebuilds the shape names
 node research/hasse.js        # primes against Hasse's 7/24
 python research/glyph-alpha.py && node research/shape-steer.js   # shape-steered breeding
 ```

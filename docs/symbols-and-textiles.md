@@ -9,17 +9,17 @@ A square grid limits what an antplot can show. Its only rotational symmetries ar
 | Symbol | Where and when | Notes | Antplot family | Example plates |
 |--------|----------------|-------|----------------|----------------|
 | Ringed (Celtic) cross | Ireland and Britain, early medieval | A cross with a ring around the crossing, spread by stone high crosses, most made between the 8th and 10th centuries. Theories for the ring include struts on earlier wooden crosses and a halo. | Ringed cross / pierced wheel | 1/18439, 1/18583, 1/9199 |
-| Sun cross | Bronze Age Europe, c. 1800–500 BCE | A cross in a circle, carved into Scandinavian rock beside ships and cup marks and read as a sun or chariot wheel. Some hate groups have since adopted it. | Pierced wheel | 1/88799, 1/2903, 1/64927 |
-| St Brigid's cross | Ireland, woven each 1 February | Plaited from rushes and hung to protect the home. Its offset arms suggest a turning wheel. | Pinwheel | 1/44423, 1/5519, 1/33721 |
-| Lauburu | Basque Country, common from the late 1500s | "Four heads": a hooked cross with comma-shaped ends, carved on chests and gravestones, now a symbol of Basque identity. | Pinwheel | 1/28399, 1/12503, 1/42049 |
+| Sun cross | Bronze Age Europe, c. 1800–500 BCE | A cross in a circle, carved into Scandinavian rock beside ships and cup marks and read as a sun or chariot wheel. Some hate groups have since adopted it. | Pierced wheel | 1/18439, 1/88799, 1/27097 |
+| St Brigid's cross | Ireland, woven each 1 February | Plaited from rushes and hung to protect the home. Its offset arms suggest a turning wheel. | Pinwheel | 1/5519, 1/4751, 1/33721 |
+| Lauburu | Basque Country, common from the late 1500s | "Four heads": a hooked cross with comma-shaped ends, carved on chests and gravestones, now a symbol of Basque identity. | Pinwheel | 1/40327, 1/12527, 1/16759 |
 | Chakana | The Andes, c. 4,000 years to the Inca | A stepped equal-armed cross, often with a central hole or eye, found in early temples, Tiwanaku stonework, Wari textiles and Inca tunics. | Cross | 1/69599, 1/138449, 1/84769 |
-| Cross pattée | Crusader orders and heraldry | Arms narrow at the centre and flared at the ends; later on crowns and military insignia. | Cross | 1/4943, 1/138449, 1/111487 |
+| Cross pattée | Crusader orders and heraldry | Arms narrow at the centre and flared at the ends; later on crowns and military insignia. | Cross | 1/4943, 1/138449, 1/6911 |
 | Solomon's knot | Roman mosaics and after | Two closed loops interlaced at right angles. A late Roman mosaic of one, read as protection from the evil eye, was found at Smyrna (İzmir) in 2026. | Knot | 1/31403, 1/7135, 1/15771 |
-| Endless knot | Indus Valley (c. 2500 BCE) to Tibet | A lattice-like knot with no beginning or end, one of the Eight Auspicious Signs. | Pierced wheel | 1/18439, 1/32359, 1/47383 |
+| Endless knot | Indus Valley (c. 2500 BCE) to Tibet | A lattice-like knot with no beginning or end, one of the Eight Auspicious Signs. | Pierced wheel | 1/58009, 1/33281, 1/5639 |
 | Double disc and Z-rod | Pictish Scotland, c. 6th–7th centuries | Two linked discs crossed by a reversed Z; among the commonest Pictish symbols; meaning unknown. | Knot (2-fold) | 1/20999, 1/67879, 1/70343 |
 | Meander (Greek key) | Prehistoric Europe, Greece, Shang China | A continuous line folded into a repeating band. | Frieze | 1/2783, 1/39893, 1/44345 |
 | Cretan labyrinth | Pylos tablet c. 1200 BCE; Knossos coins | A single path through seven circuits to the centre. | Ring | 1/4297, 1/39977, 1/3023 |
-| Eight-pointed star | Mesopotamia to the Islamic world | The star of Inanna/Ishtar; as two overlapping squares, the Rub el Hizb. | Rosette (closest) | 1/3841, 1/65617, 1/100721 |
+| Eight-pointed star | Mesopotamia to the Islamic world | The star of Inanna/Ishtar; as two overlapping squares, the Rub el Hizb. | Rosette (closest) | 1/65617, 1/7441, 1/44087 |
 
 The atlas glyphs are simplified drawings made for this project.
 

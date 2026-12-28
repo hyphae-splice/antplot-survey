@@ -95,6 +95,7 @@ def main():
         check('first visit opens only the main sections', opened == 'picks-sec grid-sec breed-sec', opened)
         shot(page, 'desktop-light' if page.evaluate("matchMedia('(prefers-color-scheme: dark)').matches") is False else 'desktop-dark')
 
+        check('a labelled plate says it was named by eye', page.locator('#kind').text_content() == 'Pierced wheel' and 'by eye' in page.locator('#kalt').text_content())
         # downloads in every view
         page.click('#morebox > summary'); page.click('#savebox > summary')
         for view, idx in (('px', 0), ('chart', 1), ('weave', 2)):
